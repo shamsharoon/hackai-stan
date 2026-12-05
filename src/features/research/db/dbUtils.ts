@@ -41,6 +41,7 @@ export type NewMap = {
 type Transaction = Prisma.TransactionClient;
 
 async function sumMapCredits(tx: Transaction, mapId: string): Promise<void> {
+  await tx.$executeRaw`SELECT 1 FROM "Map" WHERE "id" = ${mapId} FOR NO KEY UPDATE`;
   const total = await tx.researchRun.aggregate({
     where: { mapId },
     _sum: { creditsUsed: true },
@@ -58,6 +59,7 @@ async function sumSearchCredits(
   if (searchId === null) {
     return;
   }
+  await tx.$executeRaw`SELECT 1 FROM "Search" WHERE "id" = ${searchId} FOR NO KEY UPDATE`;
   const total = await tx.researchRun.aggregate({
     where: { searchId },
     _sum: { creditsUsed: true },
