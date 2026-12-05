@@ -17,7 +17,8 @@
     "lint:fix": "eslint . --fix",
     "start": "next start",
     "test:e2e": "scripts/prepare-db.sh && playwright test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "packageManager": "pnpm@12.16.1",
   "dependencies": {

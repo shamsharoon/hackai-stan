@@ -9,4 +9,5 @@ export const SMALL_NETWORK_THRESHOLD = 10;
 // A cached person or company older than this is researched again.
 export const CACHE_MAX_AGE_DAYS = 30;
 
-export const CLAUDE_MODEL = "claude-sonnet-5-5";
+// The default model on OpenRouter. OPENROUTER_MODEL overrides it.
+export const DEFAULT_OPENROUTER_MODEL = "anthropic/claude-sonnet-4.5";

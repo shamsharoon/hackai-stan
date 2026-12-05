@@ -1,9 +1,9 @@
 import { env } from "@/env";
 
-export type ClaudeStatus = "connected" | "not_connected";
+export type ModelStatus = "connected" | "not_connected";
 
-export function claudeStatus(): ClaudeStatus {
-  if (env.ANTHROPIC_API_KEY !== undefined) {
+export function modelStatus(): ModelStatus {
+  if (env.OPENROUTER_API_KEY !== undefined) {
     return "connected";
   }
   return "not_connected";
