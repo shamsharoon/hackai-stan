@@ -37,7 +37,8 @@ function PathCard(props: {
       data-hop={path.hop}
       className={cn(
         "border-border relative flex gap-3 border-b px-2 py-2.5 transition-colors duration-150 last:border-b-0",
-        "has-[button:focus-visible]:ring-ring/50 rounded-md has-[button:focus-visible]:ring-3",
+        // Inset, because the list scrolls and would clip a ring drawn outside.
+        "has-[button:focus-visible]:ring-ring/60 rounded-md ring-inset has-[button:focus-visible]:ring-2",
         active ? "bg-foreground/[0.04]" : "hover:bg-foreground/[0.03]",
       )}
     >
