@@ -6,8 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { goalSchema, type Goal } from "@/features/maps/types";
-import { GOAL_OPTIONS, goalOption } from "@/features/search/goals";
+import type { Goal } from "@/features/maps/types";
+import {
+  GOAL_OPTIONS,
+  goalFromSwitch,
+  goalOption,
+} from "@/features/search/goals";
 
 // The goal switch, the search box and a few searches to try. Owns no state:
 // the workbench holds the query and the goal.
@@ -43,9 +47,9 @@ export function SearchBar(props: {
           onValueChange={(pressed) => {
             // Pressing the goal that is already on would clear it. One goal
             // is always on.
-            const next = goalSchema.safeParse(pressed[0]);
-            if (next.success) {
-              props.onGoalChange(next.data);
+            const next = goalFromSwitch(pressed[0]);
+            if (next !== null) {
+              props.onGoalChange(next);
             }
           }}
         >

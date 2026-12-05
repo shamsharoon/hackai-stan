@@ -7,7 +7,7 @@ import { MapActions } from "@/features/maps/components/MapActions";
 import { MapProgress } from "@/features/maps/components/MapProgress";
 import { DB_UTILS } from "@/features/maps/db/dbUtils";
 import { MapWorkbench } from "@/features/search/components/MapWorkbench";
-import { readSearchPageParams } from "@/features/search/goals";
+import { readSearchPageParams } from "@/features/search/pageParams";
 
 function countLabel(count: number, one: string, many: string): string {
   const rounded = Math.round(count * 10) / 10;

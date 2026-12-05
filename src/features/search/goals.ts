@@ -1,6 +1,7 @@
-import { z } from "zod";
+import type { Goal } from "@/features/maps/types";
 
-import { goalSchema, type Goal } from "@/features/maps/types";
+// The browser loads this file, so it imports no zod. Reading the page address
+// needs zod and lives in pageParams.ts, which only the server runs.
 
 // What the search bar says for each goal. The order here is the order of the
 // goal switch.
@@ -43,37 +44,14 @@ export function goalOption(goal: Goal): GoalOption {
   throw new Error(`No search bar copy for goal ${goal}`);
 }
 
-// A link to a result looks like /maps/<id>?q=Notion&goal=partner.
-const pageParamsSchema = z.object({
-  q: z.string().trim().catch(""),
-  goal: z
-    .string()
-    .transform((value) => value.toUpperCase())
-    .pipe(goalSchema)
-    .catch(DEFAULT_GOAL),
-});
-export type SearchPageParams = z.infer<typeof pageParamsSchema>;
-
-type RawParams = Record<string, string | string[] | undefined>;
-
-function firstValue(value: string | string[] | undefined): string | undefined {
-  if (Array.isArray(value)) {
-    return value[0];
+// The goal a value from the goal switch stands for. Null when it is not one.
+export function goalFromSwitch(value: unknown): Goal | null {
+  for (const option of GOAL_OPTIONS) {
+    if (option.goal === value) {
+      return option.goal;
+    }
   }
-  return value;
-}
-
-// Reads ?q= and ?goal= from the page address. Anything missing or misspelled
-// falls back to no query and the default goal.
-export function readSearchPageParams(raw: RawParams): SearchPageParams {
-  const parsed = pageParamsSchema.safeParse({
-    q: firstValue(raw.q),
-    goal: firstValue(raw.goal),
-  });
-  if (!parsed.success) {
-    return { q: "", goal: DEFAULT_GOAL };
-  }
-  return parsed.data;
+  return null;
 }
 
 export function toSearchPageQuery(query: string, goal: Goal): string {
