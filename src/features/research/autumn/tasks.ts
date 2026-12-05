@@ -193,7 +193,10 @@ function withoutNulls(values: (string | null)[]): string[] {
   return kept;
 }
 
-export type SkippedRow = { rowId: string; reason: "no_name" };
+export type SkippedRow = {
+  rowId: string;
+  reason: "no_name" | "unknown_lookup_key";
+};
 
 // A person found in public sources is keyed by name, not by profile link.
 // Autumn can fill in or correct a link when the same row is read again, and a
@@ -506,6 +509,62 @@ export function parsePastJobsRow(row: AutumnRow): Result<PastJobs, SkippedRow> {
     identityKey: readLookupKey(row) ?? nameKey(name),
     affiliations,
   });
+}
+
+export type MapResearchPeople = {
+  people: PersonInput[];
+  skipped: SkippedRow[];
+};
+
+// Turns the rows of a finished map research turn into people ready to save.
+// `known` is the audience already on the map: a row that answers a lookup is
+// merged onto its person. Past employers are included once the follow-up has
+// added them, so the same call reads both turns.
+export function readMapResearchRows(
+  rows: AutumnRow[],
+  known: PersonInput[],
+): MapResearchPeople {
+  const knownByKey = new Map<string, PersonInput>();
+  for (const person of known) {
+    knownByKey.set(person.identityKey, person);
+  }
+
+  const people: PersonInput[] = [];
+  const skipped: SkippedRow[] = [];
+  for (const row of rows) {
+    const found = parseMapResearchRow(row);
+    if (found.err) {
+      skipped.push(found.val);
+      continue;
+    }
+    const pastJobs = parsePastJobsRow(row);
+    if (pastJobs.err) {
+      skipped.push(pastJobs.val);
+      continue;
+    }
+
+    const person: PersonInput = {
+      ...found.val.person,
+      affiliations: [
+        ...found.val.person.affiliations,
+        ...pastJobs.val.affiliations,
+      ],
+    };
+    const lookupKey = found.val.lookupKey;
+    if (lookupKey === null) {
+      people.push(person);
+      continue;
+    }
+
+    const audienceMember = knownByKey.get(lookupKey);
+    if (audienceMember === undefined) {
+      skipped.push({ rowId: row.rowId, reason: "unknown_lookup_key" });
+      continue;
+    }
+    people.push(mergeResearch(audienceMember, person));
+  }
+
+  return { people, skipped };
 }
 
 // ---------------------------------------------------------------------------

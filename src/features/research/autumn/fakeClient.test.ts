@@ -20,6 +20,7 @@ import {
   parseMapResearchRow,
   parsePastJobsRow,
   parseSecondHopRow,
+  readMapResearchRows,
   toLookupKey,
   type MapResearchPerson,
 } from "./tasks";
@@ -277,6 +278,66 @@ describe("the fake Autumn client", () => {
 
     // The follow-up changes rows in place, so the same people come back.
     expect(parsePeople(rowsAfter).size).toBe(29);
+  });
+
+  it("gives a whole map after both turns: audience with what they did, connections, and past employers", async () => {
+    const { client, clock } = fakeWithClock();
+    const known: PersonInput[] = DEMO_AUDIENCE.map((audienceMember) => ({
+      identityKey: toLookupKey(audienceMember),
+      name: audienceMember.name,
+      kind: "KNOWN",
+      hop: 1,
+      viaPersonId: null,
+      profileLinks: [],
+      email: audienceMember.email,
+      handle: audienceMember.handle,
+      platform: audienceMember.platform,
+      relation: null,
+      sharedContext: null,
+      interactions: audienceMember.interactions,
+      currentRole: null,
+      sources: [],
+      cached: false,
+      suggestion: null,
+      affiliations: [],
+    }));
+    const firstId = await startTask(
+      client,
+      buildMapResearch({ links: CREATOR_LINKS, audience: DEMO_AUDIENCE }),
+    );
+    clock.now += TURN_MS;
+    const continued = await client.continueTask(firstId, buildPastJobs());
+    if (continued.err) {
+      throw continued.val;
+    }
+    clock.now += TURN_MS;
+
+    const map = readMapResearchRows(
+      await readRows(client, continued.val.taskId),
+      known,
+    );
+
+    expect(map.skipped).toEqual([]);
+    expect(map.people).toHaveLength(29);
+    const tobias = map.people.find(
+      (person) => person.identityKey === "email:tobias.lindqvist@example.com",
+    );
+    expect(tobias?.interactions.comments).toEqual({
+      count: 11,
+      lastDate: "2026-11-28",
+    });
+    expect(tobias?.affiliations).toMatchObject([
+      { entityName: "Wealthsimple", kind: "NOW", role: "Product Designer" },
+      { entityName: "RBC", kind: "BEFORE", role: "UX Designer" },
+    ]);
+    const julian = map.people.find(
+      (person) => person.identityKey === "name:julian-c",
+    );
+    expect(julian?.affiliations).toMatchObject([
+      { entityName: "Shopify", kind: "NOW" },
+      { entityName: "Nous Research", kind: "BEFORE" },
+      { entityName: "RBC", kind: "BEFORE" },
+    ]);
   });
 
   it("keeps nothing in memory: another client reads the same task the same way", async () => {

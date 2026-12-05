@@ -7,6 +7,7 @@ import type {
   AutumnClient,
   AutumnFailure,
   AutumnRow,
+  AutumnStartInput,
   AutumnTaskStatus,
 } from "@/features/research/autumn/client";
 import { AutumnRateLimitedError } from "@/features/research/autumn/errors";
@@ -15,20 +16,34 @@ import {
   type AutumnVersion,
 } from "@/features/research/autumn/httpClient";
 import {
+  buildGrow,
   buildMapResearch,
   buildPastJobs,
+  buildSecondHop,
+  parseGrowRow,
   parseMapResearchRow,
   parsePastJobsRow,
+  parseSecondHopRow,
   toLookupKey,
+  type SecondHopConnection,
 } from "@/features/research/autumn/tasks";
-import { NO_INTERACTIONS, type AudienceMember } from "@/features/maps/types";
+import {
+  NO_INTERACTIONS,
+  type AudienceMember,
+  type PersonInput,
+} from "@/features/maps/types";
 
-// Proves the real Autumn client end to end with one tiny task. It spends real
-// credits, so it stops the task when the spend passes --max-credits.
+// Proves the real Autumn client end to end with tiny tasks. It spends real
+// credits, so it stops a task when the spend passes --max-credits.
 //
-//   pnpm exec tsx scripts/autumn-smoke.cts [--version=magpie|scout|ranger]
-//     [--rows=3] [--max-credits=60] [--task=<id to pick up>] [--skip-past-jobs]
-//     [--with-audience]
+//   pnpm exec tsx scripts/autumn-smoke.cts [--version=magpie|scout|ranger] [--max-credits=60]
+//
+// With no other flag it runs map research on the creator's GitHub link, then
+// the past-jobs follow-up:
+//     [--rows=3] [--with-audience] [--skip-past-jobs] [--task=<id to pick up>]
+// Or one of the other jobs:
+//     --second-hop=<target> --task=<a finished map research task>
+//     --grow=<target> [--niche=<words>]
 //
 // Raw replies go to .logs/autumn-smoke/. They hold real people's data, so that
 // folder is never committed.
@@ -245,6 +260,234 @@ async function printStoredSchema(
   console.log(`stored output: ${JSON.stringify(body).slice(0, 1500)}`);
 }
 
+type Run = {
+  client: AutumnClient;
+  apiKey: string;
+  maxCredits: number;
+};
+
+async function startAndWatch(
+  run: Run,
+  label: string,
+  task: AutumnStartInput,
+): Promise<{ taskId: string; rows: AutumnRow[] }> {
+  const started = await run.client.startTask(task);
+  if (started.err) {
+    fail(`startTask: ${describeFailure(started.val)}`);
+  }
+  const taskId = started.val.taskId;
+  console.log(
+    `started ${label} task ${taskId}, asking for ${String(task.targetCount)} rows and columns ${task.schemaOrder.join(", ")}`,
+  );
+
+  const turn = await watchTurn(run.client, taskId, label, 0, run.maxCredits);
+  console.log(
+    `${label} ended: ${turn.status.state} after ${String(turn.seconds)}s, ${String(turn.status.creditsUsed)} credits, error=${turn.status.error ?? "none"}`,
+  );
+
+  const rows = await readAllRows(run.client, taskId);
+  describeRows(rows);
+  return { taskId, rows };
+}
+
+function describePerson(person: PersonInput): string {
+  const labels = person.sources.map((source) => source.label).join("+");
+  const job = person.affiliations[0];
+  const company =
+    job === undefined
+      ? "no company"
+      : `${job.entityName} ${job.kind} (${job.sourceUrl ?? "no source"})`;
+  const key = person.identityKey.startsWith("name:")
+    ? "name"
+    : person.identityKey;
+  return `${shorten(person.name)} | ${person.relation ?? "no relation"} | ${person.currentRole ?? "no role"} at ${company} | sources ${labels} | links ${String(person.profileLinks.length)} | key ${key}`;
+}
+
+async function runMapResearch(
+  run: Run,
+  options: {
+    existingTaskId: string | null;
+    rowTarget: number;
+    audience: AudienceMember[];
+    skipPastJobs: boolean;
+  },
+): Promise<void> {
+  const expectedKeys = options.audience.map((member) => toLookupKey(member));
+
+  let taskId = options.existingTaskId;
+  if (taskId === null) {
+    const task = buildMapResearch({
+      links: CREATOR_LINKS,
+      audience: options.audience,
+      maxConnections: options.rowTarget,
+    });
+    const started = await run.client.startTask(task);
+    if (started.err) {
+      fail(`startTask: ${describeFailure(started.val)}`);
+    }
+    taskId = started.val.taskId;
+    console.log(
+      `started task ${taskId}, asking for ${String(task.targetCount)} rows and columns ${task.schemaOrder.join(", ")}`,
+    );
+  } else {
+    console.log(`picking up task ${taskId}`);
+  }
+
+  await printStoredSchema(run.apiKey, taskId);
+
+  const research = await watchTurn(
+    run.client,
+    taskId,
+    "map",
+    0,
+    run.maxCredits,
+  );
+  console.log(
+    `map research ended: ${research.status.state} after ${String(research.seconds)}s, ${String(research.status.creditsUsed)} credits, error=${research.status.error ?? "none"}`,
+  );
+
+  const rows = await readAllRows(run.client, taskId);
+  describeRows(rows);
+  let peopleCount = 0;
+  for (const row of rows) {
+    const parsed = parseMapResearchRow(row);
+    if (parsed.err) {
+      console.log(`row ${row.rowId} skipped: ${parsed.val.reason}`);
+      continue;
+    }
+    peopleCount += 1;
+    const lookupKey = parsed.val.lookupKey;
+    if (lookupKey !== null) {
+      console.log(
+        `lookup row: key ${lookupKey} | matches a key we sent: ${String(expectedKeys.includes(lookupKey))}`,
+      );
+    }
+    console.log(`person: ${describePerson(parsed.val.person)}`);
+  }
+  console.log(
+    `parsed people: ${String(peopleCount)} of ${String(rows.length)} rows`,
+  );
+
+  if (options.skipPastJobs || research.status.state !== "completed") {
+    return;
+  }
+
+  const continued = await run.client.continueTask(taskId, buildPastJobs());
+  if (continued.err) {
+    fail(`continueTask: ${describeFailure(continued.val)}`);
+  }
+  console.log(
+    `continue sent. Task id to poll: ${continued.val.taskId} (same id: ${String(continued.val.taskId === taskId)})`,
+  );
+
+  const pastJobs = await watchTurn(
+    run.client,
+    continued.val.taskId,
+    "past jobs",
+    research.status.creditsUsed,
+    run.maxCredits,
+  );
+  console.log(
+    `past jobs ended: ${pastJobs.status.state} after ${String(pastJobs.seconds)}s, ${String(pastJobs.status.creditsUsed)} credits in total, error=${pastJobs.status.error ?? "none"}`,
+  );
+
+  const rowsAfter = await readAllRows(run.client, continued.val.taskId);
+  describeRows(rowsAfter);
+  let pastJobCount = 0;
+  for (const row of rowsAfter) {
+    const person = parseMapResearchRow(row);
+    const jobs = parsePastJobsRow(row);
+    if (person.err || jobs.err) {
+      console.log(`row ${row.rowId} skipped after the follow-up`);
+      continue;
+    }
+    pastJobCount += jobs.val.affiliations.length;
+    const sameKey = person.val.person.identityKey === jobs.val.identityKey;
+    const employers = jobs.val.affiliations
+      .map(
+        (job) =>
+          `${job.entityName} (${job.role ?? "no role"}, ${job.sourceUrl ?? "no source"})`,
+      )
+      .join("; ");
+    console.log(
+      `past jobs: ${shorten(person.val.person.name)} | same key ${String(sameKey)} | ${employers === "" ? "none" : employers}`,
+    );
+  }
+  console.log(
+    `past employers parsed: ${String(pastJobCount)} across ${String(rowsAfter.length)} rows`,
+  );
+}
+
+// The connections come from a finished map research task, so no real person's
+// name is written in this file.
+async function runSecondHop(
+  run: Run,
+  targetName: string,
+  mapTaskId: string,
+): Promise<void> {
+  const connections: SecondHopConnection[] = [];
+  for (const row of await readAllRows(run.client, mapTaskId)) {
+    const parsed = parseMapResearchRow(row);
+    if (parsed.err || parsed.val.lookupKey !== null) {
+      continue;
+    }
+    const person = parsed.val.person;
+    connections.push({
+      name: person.name,
+      profileLink: person.profileLinks[0] ?? null,
+      company: person.affiliations[0]?.entityName ?? null,
+    });
+  }
+  console.log(
+    `second hop into ${targetName} through ${connections.map((connection) => shorten(connection.name)).join(", ")}`,
+  );
+
+  const { rows } = await startAndWatch(
+    run,
+    "second hop",
+    buildSecondHop({ targetName, connections }),
+  );
+  for (const row of rows) {
+    const parsed = parseSecondHopRow(row);
+    if (parsed.err) {
+      console.log(`row ${row.rowId} skipped: ${parsed.val.reason}`);
+      continue;
+    }
+    const through = parsed.val.throughName;
+    const matches = connections.some(
+      (connection) => connection.name === through,
+    );
+    console.log(
+      `second hop person: ${describePerson(parsed.val.person)} | through ${through === null ? "nobody" : shorten(through)} (a name we sent: ${String(matches)})`,
+    );
+  }
+  console.log(`second hop people: ${String(rows.length)}`);
+}
+
+async function runGrow(
+  run: Run,
+  targetName: string,
+  niche: string | null,
+): Promise<void> {
+  const { rows } = await startAndWatch(
+    run,
+    "grow",
+    buildGrow({ targetName, goal: "PARTNER", niche }),
+  );
+  for (const row of rows) {
+    const parsed = parseGrowRow(row);
+    if (parsed.err) {
+      console.log(`row ${row.rowId} skipped: ${parsed.val.reason}`);
+      continue;
+    }
+    const suggestion = parsed.val.suggestion;
+    console.log(
+      `to meet: ${describePerson(parsed.val)} | ${suggestion?.draftKind ?? "none"}: ${suggestion?.action ?? "no action"} | ${suggestion?.url ?? "no link"}`,
+    );
+  }
+  console.log(`people to meet: ${String(rows.length)}`);
+}
+
 async function main(): Promise<void> {
   const apiKey = process.env.AUTUMN_API_KEY;
   if (apiKey === undefined || apiKey === "") {
@@ -256,12 +499,9 @@ async function main(): Promise<void> {
   if (version === undefined) {
     fail(`--version must be one of ${VERSIONS.join(", ")}.`);
   }
-  const rowTarget = Number(readFlag("rows") ?? "3");
-  const maxCredits = Number(readFlag("max-credits") ?? "60");
   const existingTaskId = readFlag("task");
-  const skipPastJobs = readFlag("skip-past-jobs") !== null;
-  const audience = readFlag("with-audience") === null ? [] : AUDIENCE;
-  const expectedKeys = audience.map((member) => toLookupKey(member));
+  const secondHopTarget = readFlag("second-hop");
+  const growTarget = readFlag("grow");
 
   mkdirSync(LOG_DIR, { recursive: true });
   const client = createHttpAutumnClient({
@@ -269,112 +509,32 @@ async function main(): Promise<void> {
     version,
     fetchFn: recordingFetch,
   });
+  const run: Run = {
+    client,
+    apiKey,
+    maxCredits: Number(readFlag("max-credits") ?? "60"),
+  };
 
   const before = await client.getCredits();
   if (before.err) {
     fail(`getCredits: ${describeFailure(before.val)}`);
   }
-  console.log(`credits before: ${JSON.stringify(before.val)}`);
+  console.log(`credits before: ${JSON.stringify(before.val)} tier ${version}`);
 
-  let taskId = existingTaskId;
-  if (taskId === null) {
-    const task = buildMapResearch({
-      links: CREATOR_LINKS,
-      audience,
-      maxConnections: rowTarget,
-    });
-    const started = await client.startTask(task);
-    if (started.err) {
-      fail(`startTask: ${describeFailure(started.val)}`);
+  if (secondHopTarget !== null) {
+    if (existingTaskId === null) {
+      fail("--second-hop needs --task=<a finished map research task>.");
     }
-    taskId = started.val.taskId;
-    console.log(
-      `started task ${taskId} on ${version}, asking for ${String(task.targetCount)} rows and columns ${task.schemaOrder.join(", ")}`,
-    );
+    await runSecondHop(run, secondHopTarget, existingTaskId);
+  } else if (growTarget !== null) {
+    await runGrow(run, growTarget, readFlag("niche"));
   } else {
-    console.log(`picking up task ${taskId}`);
-  }
-
-  await printStoredSchema(apiKey, taskId);
-
-  const research = await watchTurn(client, taskId, "map", 0, maxCredits);
-  console.log(
-    `map research ended: ${research.status.state} after ${String(research.seconds)}s, ${String(research.status.creditsUsed)} credits, error=${research.status.error ?? "none"}`,
-  );
-
-  const rows = await readAllRows(client, taskId);
-  describeRows(rows);
-  let peopleCount = 0;
-  for (const row of rows) {
-    const parsed = parseMapResearchRow(row);
-    if (parsed.err) {
-      console.log(`row ${row.rowId} skipped: ${parsed.val.reason}`);
-      continue;
-    }
-    peopleCount += 1;
-    const person = parsed.val.person;
-    const lookupKey = parsed.val.lookupKey;
-    if (lookupKey !== null) {
-      console.log(
-        `lookup row: key ${lookupKey} | matches a key we sent: ${String(expectedKeys.includes(lookupKey))}`,
-      );
-    }
-    const labels = person.sources.map((source) => source.label).join("+");
-    const company = person.affiliations[0]?.entityName ?? "no company";
-    const companySource = person.affiliations[0]?.sourceUrl ?? "no source";
-    console.log(
-      `person: ${shorten(person.name)} | ${person.relation ?? "no relation"} | ${person.currentRole ?? "no role"} at ${company} (${companySource}) | sources ${labels} | links ${String(person.profileLinks.length)} | key ${person.identityKey.startsWith("name:") ? "name" : person.identityKey}`,
-    );
-  }
-  console.log(
-    `parsed people: ${String(peopleCount)} of ${String(rows.length)} rows`,
-  );
-
-  if (!skipPastJobs && research.status.state === "completed") {
-    const continued = await client.continueTask(taskId, buildPastJobs());
-    if (continued.err) {
-      fail(`continueTask: ${describeFailure(continued.val)}`);
-    }
-    console.log(
-      `continue sent. Task id to poll: ${continued.val.taskId} (same id: ${String(continued.val.taskId === taskId)})`,
-    );
-
-    const pastJobs = await watchTurn(
-      client,
-      continued.val.taskId,
-      "past jobs",
-      research.status.creditsUsed,
-      maxCredits,
-    );
-    console.log(
-      `past jobs ended: ${pastJobs.status.state} after ${String(pastJobs.seconds)}s, ${String(pastJobs.status.creditsUsed)} credits in total, error=${pastJobs.status.error ?? "none"}`,
-    );
-
-    const rowsAfter = await readAllRows(client, continued.val.taskId);
-    describeRows(rowsAfter);
-    let pastJobCount = 0;
-    for (const row of rowsAfter) {
-      const person = parseMapResearchRow(row);
-      const jobs = parsePastJobsRow(row);
-      if (person.err || jobs.err) {
-        console.log(`row ${row.rowId} skipped after the follow-up`);
-        continue;
-      }
-      pastJobCount += jobs.val.affiliations.length;
-      const sameKey = person.val.person.identityKey === jobs.val.identityKey;
-      const employers = jobs.val.affiliations
-        .map(
-          (job) =>
-            `${job.entityName} (${job.role ?? "no role"}, ${job.sourceUrl ?? "no source"})`,
-        )
-        .join("; ");
-      console.log(
-        `past jobs: ${shorten(person.val.person.name)} | same key ${String(sameKey)} | ${employers === "" ? "none" : employers}`,
-      );
-    }
-    console.log(
-      `past employers parsed: ${String(pastJobCount)} across ${String(rowsAfter.length)} rows`,
-    );
+    await runMapResearch(run, {
+      existingTaskId,
+      rowTarget: Number(readFlag("rows") ?? "3"),
+      audience: readFlag("with-audience") === null ? [] : AUDIENCE,
+      skipPastJobs: readFlag("skip-past-jobs") !== null,
+    });
   }
 
   const after = await client.getCredits();
@@ -383,7 +543,7 @@ async function main(): Promise<void> {
   }
   console.log(`credits after: ${JSON.stringify(after.val)}`);
   console.log(
-    `spent this run: ${String(after.val.used - before.val.used)} credits. Task id: ${taskId}`,
+    `spent this run: ${String(after.val.used - before.val.used)} credits`,
   );
 }
 
