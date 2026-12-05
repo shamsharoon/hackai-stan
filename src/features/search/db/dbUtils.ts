@@ -66,7 +66,9 @@ export const DB_UTILS = {
 
   async getSearch(
     searchId: string,
-  ): Promise<Result<SavedSearch, DBError | NotFoundError>> {
+  ): Promise<
+    Result<SavedSearch & { creditsUsed: number }, DBError | NotFoundError>
+  > {
     try {
       const row = await db.search.findUnique({ where: { id: searchId } });
       if (row === null) {
@@ -92,6 +94,8 @@ export const DB_UTILS = {
         mapId: row.mapId,
         goal: row.goal,
         query: row.query,
+        // What the second hop and Grow runs this search started have cost.
+        creditsUsed: row.creditsUsed,
         ...saved.data,
       });
     } catch (cause) {

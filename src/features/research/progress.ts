@@ -4,7 +4,11 @@ import { DB_UTILS as MAPS_DB } from "@/features/maps/db/dbUtils";
 import { advanceRuns } from "@/features/research/advanceRuns";
 import type { AutumnClient } from "@/features/research/autumn/client";
 import { DB_UTILS as RESEARCH_DB } from "@/features/research/db/dbUtils";
-import type { MapProgress, RunProgress } from "@/features/research/types";
+import {
+  toRunProgress,
+  type MapProgress,
+  type RunProgress,
+} from "@/features/research/types";
 import {
   DBError,
   type NotConnectedError,
@@ -52,15 +56,7 @@ export async function getMapProgress(
     if (run.status === "RUNNING") {
       isRunning = true;
     }
-    runs.push({
-      id: run.id,
-      kind: run.kind,
-      status: run.status,
-      message: run.message,
-      rowsSaved: run.rowsSaved,
-      creditsUsed: run.creditsUsed,
-      error: run.error,
-    });
+    runs.push(toRunProgress(run));
   }
 
   const { map, newestPeople } = progress.val;

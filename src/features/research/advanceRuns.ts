@@ -1,5 +1,6 @@
 import { Err, Ok, type Result } from "ts-results";
 
+import { GROW_TIMEOUT_MS, SECOND_HOP_TIMEOUT_MS } from "@/config/choices";
 import {
   isAudiencePerson,
   toAudienceMember,
@@ -21,6 +22,8 @@ import {
 } from "@/features/research/autumn/tasks";
 import { rememberResearch } from "@/features/research/cache";
 import { DB_UTILS as RESEARCH_DB } from "@/features/research/db/dbUtils";
+import { saveGrowPeople } from "@/features/research/saveGrow";
+import { saveSecondHopPeople } from "@/features/research/saveSecondHop";
 import type { ResearchRun, RunKind } from "@/features/research/types";
 import type { DBError } from "@/server/errors";
 
@@ -37,6 +40,8 @@ const START_LEASE_MS = 2 * 60_000;
 const MAX_MESSAGE_LENGTH = 140;
 const NEVER_STARTED_REASON = "Mapping did not start. Try again.";
 const CANNOT_START_REASON = "This step could not be started.";
+const TOOK_TOO_LONG_REASON =
+  "Autumn took too long, so the research was stopped.";
 
 type RunStep = {
   // Saves what a finished turn found. Returns how many people it saved.
@@ -53,25 +58,44 @@ type RunStep = {
   // For a run that is itself a follow-up: what to tell Autumn, and a column
   // that turn adds. The column is how a retry sees the message already arrived.
   continueWith: { message: () => string; addsColumn: string } | null;
+  // A run still working after this long is stopped and failed. Null for a run
+  // that may take as long as it needs.
+  timeoutMs: number | null;
 };
 
 // One entry per kind of run. To add a kind, add its entry: what to save when
-// Autumn is done and what follows. Null means no one advances that kind yet.
-const RUN_STEPS: Record<RunKind, RunStep | null> = {
+// Autumn is done and what follows.
+const RUN_STEPS: Record<RunKind, RunStep> = {
   MAP_RESEARCH: {
     saveRows: (run, rows, now) => saveMapPeople(run, rows, false, now),
     settlesMap: true,
     followUp: "PAST_JOBS",
     continueWith: null,
+    timeoutMs: null,
   },
   PAST_JOBS: {
     saveRows: (run, rows, now) => saveMapPeople(run, rows, true, now),
     settlesMap: false,
     followUp: null,
     continueWith: { message: buildPastJobs, addsColumn: "past_company_1" },
+    timeoutMs: null,
   },
-  SECOND_HOP: null,
-  GROW: null,
+  // Started by startRunOnce, with a task of its own. Someone watches these
+  // from a search panel, so they have a time limit.
+  SECOND_HOP: {
+    saveRows: saveSecondHopPeople,
+    settlesMap: false,
+    followUp: null,
+    continueWith: null,
+    timeoutMs: SECOND_HOP_TIMEOUT_MS,
+  },
+  GROW: {
+    saveRows: saveGrowPeople,
+    settlesMap: false,
+    followUp: null,
+    continueWith: null,
+    timeoutMs: GROW_TIMEOUT_MS,
+  },
 };
 
 // Someone in the audience can also turn up as a public collaborator, under the
@@ -151,7 +175,7 @@ function findSource(
 ): ResearchRun | undefined {
   let source: ResearchRun | undefined;
   for (const run of runs) {
-    if (run.status === "DONE" && RUN_STEPS[run.kind]?.followUp === kind) {
+    if (run.status === "DONE" && RUN_STEPS[run.kind].followUp === kind) {
       source = run;
     }
   }
@@ -207,6 +231,7 @@ async function failRun(
   const finished = await RESEARCH_DB.finishRun({
     runId: run.id,
     mapId: run.mapId,
+    searchId: run.searchId,
     status: "FAILED",
     message: null,
     rowsSaved: run.rowsSaved,
@@ -278,13 +303,22 @@ async function startOwedRun(
   runs: ResearchRun[],
   now: Date,
 ): Promise<Result<void, AdvanceError>> {
-  const source = findSource(run.kind, runs);
-  const sourceTaskId = source?.autumnTaskId ?? null;
-  if (step.continueWith === null || sourceTaskId === null) {
+  const staleBefore = new Date(now.getTime() - START_LEASE_MS);
+  if (step.continueWith === null) {
+    // This kind starts a task of its own, and the caller that made the run is
+    // doing that now. If that caller is gone, no one can tell whether the task
+    // reached Autumn, so the run fails instead of being paid for twice.
+    if (run.updatedAt >= staleBefore) {
+      return Ok.EMPTY;
+    }
     return failRun(run, step, CANNOT_START_REASON, 0);
   }
 
-  const staleBefore = new Date(now.getTime() - START_LEASE_MS);
+  const source = findSource(run.kind, runs);
+  const sourceTaskId = source?.autumnTaskId ?? null;
+  if (sourceTaskId === null) {
+    return failRun(run, step, CANNOT_START_REASON, 0);
+  }
   if (run.updatedAt >= staleBefore) {
     return Ok.EMPTY;
   }
@@ -345,6 +379,13 @@ async function advanceRun(
   // Rows read before the turn is done are drafts: Autumn still merges and
   // removes them. So while it works, only the numbers are saved.
   if (!status.done) {
+    const runningForMs = now.getTime() - run.createdAt.getTime();
+    if (step.timeoutMs !== null && runningForMs > step.timeoutMs) {
+      // No one is going to wait for the rest, so stop paying for it.
+      await autumn.stopTask(taskId);
+      return failRun(run, step, TOOK_TOO_LONG_REASON, creditsUsed);
+    }
+
     const progress = await RESEARCH_DB.saveRunProgress(run, {
       message: shorten(status.message),
       rowsSaved: status.rows,
@@ -375,6 +416,7 @@ async function advanceRun(
   const finished = await RESEARCH_DB.finishRun({
     runId: run.id,
     mapId: run.mapId,
+    searchId: run.searchId,
     status: "DONE",
     message: null,
     rowsSaved: saved.val,
@@ -391,11 +433,7 @@ async function advanceRun(
   if (followUp === null) {
     return Ok.EMPTY;
   }
-  const followUpStep = RUN_STEPS[followUp.kind];
-  if (followUpStep === null) {
-    return Ok.EMPTY;
-  }
-  return sendFollowUp(autumn, followUp, followUpStep, taskId);
+  return sendFollowUp(autumn, followUp, RUN_STEPS[followUp.kind], taskId);
 }
 
 export async function advanceRuns(
@@ -422,7 +460,7 @@ export async function advanceRuns(
 
   for (const run of runs.val) {
     const step = RUN_STEPS[run.kind];
-    if (run.status !== "RUNNING" || step === null) {
+    if (run.status !== "RUNNING") {
       continue;
     }
 

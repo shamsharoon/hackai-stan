@@ -25,6 +25,8 @@ export type CachedPersonRow = {
 export type RunFinish = {
   runId: string;
   mapId: string;
+  // The search that started the run, when one did. Its credits are kept in step.
+  searchId: string | null;
   status: Exclude<RunStatus, "RUNNING">;
   message: string | null;
   rowsSaved: number;
@@ -51,6 +53,24 @@ async function sumMapCredits(tx: Transaction, mapId: string): Promise<void> {
   });
 }
 
+// Search.creditsUsed is always the sum of the runs that search started.
+async function sumSearchCredits(
+  tx: Transaction,
+  searchId: string | null,
+): Promise<void> {
+  if (searchId === null) {
+    return;
+  }
+  const total = await tx.researchRun.aggregate({
+    where: { searchId },
+    _sum: { creditsUsed: true },
+  });
+  await tx.search.updateMany({
+    where: { id: searchId },
+    data: { creditsUsed: total._sum.creditsUsed ?? 0 },
+  });
+}
+
 // One cached person per strongest key, so two writers that both find no row
 // write the same one.
 function cachedPersonId(strongestKey: string): string {
@@ -72,6 +92,52 @@ export const DB_UTILS = {
     }
   },
 
+  // Makes a run that is owed a start, under an id the caller worked out from
+  // what the run is for. Many callers can ask at the same moment: one row is
+  // made, and `created` is true only for the caller that made it. Everyone
+  // else gets the run that is already there.
+  async createOwedRun(input: {
+    id: string;
+    mapId: string;
+    searchId: string;
+    kind: RunKind;
+  }): Promise<Result<{ run: ResearchRun; created: boolean }, DBError>> {
+    try {
+      const made = await db.researchRun.createMany({
+        data: [input],
+        skipDuplicates: true,
+      });
+      const run = await db.researchRun.findUnique({ where: { id: input.id } });
+      if (run === null) {
+        return Err(new DBError(null, "The research run is gone."));
+      }
+      return Ok({ run, created: made.count === 1 });
+    } catch (cause) {
+      return Err(new DBError(cause));
+    }
+  },
+
+  async findRun(runId: string): Promise<Result<ResearchRun | null, DBError>> {
+    try {
+      const run = await db.researchRun.findUnique({ where: { id: runId } });
+      return Ok(run);
+    } catch (cause) {
+      return Err(new DBError(cause));
+    }
+  },
+
+  // Removes a run whose task never reached Autumn, so it can be started again.
+  async removeUnstartedRun(runId: string): Promise<Result<void, DBError>> {
+    try {
+      await db.researchRun.deleteMany({
+        where: { id: runId, status: "RUNNING", autumnTaskId: null },
+      });
+      return Ok.EMPTY;
+    } catch (cause) {
+      return Err(new DBError(cause));
+    }
+  },
+
   // Every run of a map, oldest first.
   async listRuns(mapId: string): Promise<Result<ResearchRun[], DBError>> {
     try {
@@ -87,7 +153,7 @@ export const DB_UTILS = {
 
   // Changes nothing once the run has finished.
   async saveRunProgress(
-    run: { id: string; mapId: string },
+    run: { id: string; mapId: string; searchId: string | null },
     progress: {
       message: string | null;
       rowsSaved: number;
@@ -101,6 +167,7 @@ export const DB_UTILS = {
           data: progress,
         });
         await sumMapCredits(tx, run.mapId);
+        await sumSearchCredits(tx, run.searchId);
       });
       return Ok.EMPTY;
     } catch (cause) {
@@ -145,6 +212,7 @@ export const DB_UTILS = {
           });
         }
         await sumMapCredits(tx, finish.mapId);
+        await sumSearchCredits(tx, finish.searchId);
 
         if (finish.followUpKind === null) {
           return { won: true, followUp: null };
