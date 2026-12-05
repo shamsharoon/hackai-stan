@@ -1,0 +1,27 @@
+import { APP_NAME } from "@/config/choices";
+
+export function Wordmark() {
+  return (
+    <span className="inline-flex items-baseline gap-2 font-serif text-2xl leading-none">
+      <svg
+        viewBox="0 0 20 16"
+        aria-hidden="true"
+        className="h-4 w-5 shrink-0 self-center"
+      >
+        <path
+          d="M3 13 L10 3 L17 13"
+          fill="none"
+          stroke="currentColor"
+          strokeOpacity="0.3"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="3" cy="13" r="2.5" fill="currentColor" />
+        <circle cx="10" cy="3" r="2.5" className="fill-brand" />
+        <circle cx="17" cy="13" r="2.5" fill="currentColor" />
+      </svg>
+      {APP_NAME}
+    </span>
+  );
+}

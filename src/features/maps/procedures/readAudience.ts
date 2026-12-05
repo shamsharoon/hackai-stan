@@ -1,0 +1,14 @@
+import {
+  audienceInputSchema,
+  audienceSourceFor,
+  countAudience,
+} from "@/features/maps/audience/source";
+import { protectedProcedure, unwrap } from "@/server/api/trpc";
+
+export const readAudienceProcedure = protectedProcedure
+  .input(audienceInputSchema)
+  .mutation(async ({ input }) => {
+    const source = audienceSourceFor(input);
+    const members = unwrap(await source.load());
+    return { name: source.name, counts: countAudience(members) };
+  });

@@ -1,0 +1,189 @@
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  previewFeatures = ["relationJoins"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Sign-in lives in Supabase Auth. A user id below is the Supabase user id
+// (a uuid string). It has no foreign key because auth.users is outside Prisma.
+
+model McpKey {
+  id        String    @id @default(cuid())
+  userId    String
+  keyHash   String    @unique
+  prefix    String
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+enum MapStatus {
+  MAPPING
+  READY
+  FAILED
+}
+
+model Map {
+  id               String    @id @default(cuid())
+  ownerId          String?
+  isDemo           Boolean   @default(false)
+  name             String
+  links            String[]
+  audienceFileName String?
+  status           MapStatus @default(MAPPING)
+  creditsUsed      Float     @default(0)
+  failureReason    String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  people   Person[]
+  runs     ResearchRun[]
+  searches Search[]
+
+  @@index([ownerId])
+}
+
+enum ResearchRunKind {
+  MAP_RESEARCH
+  PAST_JOBS
+  SECOND_HOP
+  GROW
+}
+
+enum ResearchRunStatus {
+  RUNNING
+  DONE
+  FAILED
+}
+
+model ResearchRun {
+  id           String            @id @default(cuid())
+  mapId        String
+  searchId     String?
+  kind         ResearchRunKind
+  status       ResearchRunStatus @default(RUNNING)
+  autumnTaskId String?
+  message      String?
+  rowsSaved    Int               @default(0)
+  creditsUsed  Float             @default(0)
+  error        String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  map    Map     @relation(fields: [mapId], references: [id], onDelete: Cascade)
+  search Search? @relation(fields: [searchId], references: [id], onDelete: Cascade)
+
+  @@index([mapId])
+  @@index([searchId])
+}
+
+enum PersonKind {
+  KNOWN
+  TO_MEET
+}
+
+model Person {
+  id            String     @id @default(cuid())
+  mapId         String
+  identityKey   String
+  name          String
+  kind          PersonKind @default(KNOWN)
+  hop           Int        @default(1)
+  viaPersonId   String?
+  profileLinks  String[]
+  email         String?
+  handle        String?
+  platform      String?
+  relation      String?
+  sharedContext String?
+  interactions  Json
+  currentRole   String?
+  sources       Json
+  cached        Boolean    @default(false)
+  suggestion    Json?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  map          Map           @relation(fields: [mapId], references: [id], onDelete: Cascade)
+  viaPerson    Person?       @relation("SecondHop", fields: [viaPersonId], references: [id], onDelete: SetNull)
+  introduces   Person[]      @relation("SecondHop")
+  affiliations Affiliation[]
+
+  @@unique([mapId, identityKey])
+}
+
+enum AffiliationKind {
+  NOW
+  BEFORE
+  COLLAB
+}
+
+model Affiliation {
+  id         String          @id @default(cuid())
+  personId   String
+  entityName String
+  entityKey  String
+  kind       AffiliationKind
+  role       String?
+  sourceUrl  String?
+  createdAt  DateTime        @default(now())
+
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@unique([personId, entityKey, kind])
+  @@index([entityKey])
+}
+
+enum Goal {
+  PROMOTE
+  PARTNER
+  RETAIL
+}
+
+enum SearchOutcome {
+  direct
+  second_hop
+  none
+}
+
+model Search {
+  id          String         @id @default(cuid())
+  mapId       String
+  userId      String?
+  goal        Goal
+  query       String
+  target      Json?
+  outcome     SearchOutcome?
+  paths       Json
+  draft       Json?
+  creditsUsed Float          @default(0)
+  sentAt      DateTime?
+  createdAt   DateTime       @default(now())
+
+  map  Map           @relation(fields: [mapId], references: [id], onDelete: Cascade)
+  runs ResearchRun[]
+
+  @@index([mapId])
+  @@index([userId])
+}
+
+model CachedPerson {
+  id        String   @id @default(cuid())
+  keys      String[]
+  data      Json
+  fetchedAt DateTime @default(now())
+
+  @@index([keys], type: Gin)
+}
+
+model CachedCompany {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  data      Json
+  fetchedAt DateTime @default(now())
+}

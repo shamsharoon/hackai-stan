@@ -1,0 +1,148 @@
+.nm {
+  container-type: inline-size;
+}
+
+.nm-cols {
+  display: grid;
+  grid-template-columns:
+    minmax(132px, 210px) minmax(56px, 1fr) minmax(236px, 340px)
+    minmax(224px, 1.5fr) minmax(136px, 230px);
+}
+
+.nm-canvas {
+  min-width: 784px;
+}
+
+/* Too narrow for three columns: scroll sideways. Only then, because a scroll
+   box would stop the column headers sticking to the page. */
+@container (max-width: 783px) {
+  .nm-scroll {
+    overflow-x: auto;
+  }
+}
+
+.nm-gutter {
+  display: block;
+  overflow: visible;
+}
+
+.nm-edge {
+  fill: none;
+  stroke: color-mix(in srgb, var(--foreground) 30%, transparent);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  transition:
+    stroke 160ms ease,
+    stroke-width 160ms ease,
+    opacity 160ms ease;
+}
+
+.nm-line-source {
+  stroke: color-mix(in srgb, var(--foreground) 13%, transparent);
+}
+
+.nm-line-before,
+.nm-line-hop {
+  stroke-dasharray: 4 4;
+}
+
+.nm-line-collab {
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+  stroke-width: 1.5;
+}
+
+.nm-edge[data-hot="true"] {
+  stroke: color-mix(in srgb, var(--foreground) 80%, transparent);
+}
+
+.nm-edge[data-lit="true"] {
+  stroke: color-mix(in srgb, var(--brand) 55%, transparent);
+  stroke-width: 1.5;
+}
+
+.nm-edge[data-lit="true"][data-rank="0"] {
+  stroke: var(--brand);
+  stroke-width: 2;
+}
+
+.nm-edge[data-lit="true"][data-dashed="true"] {
+  stroke-dasharray: 5 4;
+  stroke-linecap: butt;
+}
+
+.nm-node {
+  transition: opacity 160ms ease;
+}
+
+.nm-avatar {
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+  color: color-mix(in srgb, var(--foreground) 70%, transparent);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.nm-avatar[data-outlined="true"] {
+  background: transparent;
+  outline: 1px dashed color-mix(in srgb, var(--foreground) 40%, transparent);
+  outline-offset: -1px;
+}
+
+.nm-node[data-lit="true"] .nm-avatar {
+  background: color-mix(in srgb, var(--brand) 16%, transparent);
+  color: var(--brand);
+}
+
+.nm-node[data-lit="true"][data-rank="0"] .nm-avatar {
+  background: var(--brand);
+  color: var(--brand-foreground);
+}
+
+.nm-node[data-lit="true"] .nm-avatar[data-outlined="true"] {
+  background: transparent;
+  color: var(--brand);
+  outline: 1.5px dashed var(--brand);
+}
+
+.nm-chip {
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.nm-node[data-lit="true"] .nm-chip {
+  background: color-mix(in srgb, var(--brand) 16%, transparent);
+  color: var(--brand);
+}
+
+.nm-node[data-lit="true"][data-rank="0"] .nm-chip {
+  background: var(--brand);
+  color: var(--brand-foreground);
+}
+
+.nm[data-highlighted="true"] .nm-node[data-lit="false"] {
+  opacity: 0.28;
+}
+
+.nm[data-highlighted="true"] .nm-node[data-lit="false"]:hover,
+.nm[data-highlighted="true"] .nm-node[data-lit="false"]:focus-within {
+  opacity: 0.8;
+}
+
+.nm[data-highlighted="true"] .nm-edge[data-lit="false"] {
+  opacity: 0.2;
+}
+
+.nm[data-highlighted="true"] .nm-edge[data-lit="false"][data-hot="true"] {
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nm-edge,
+  .nm-node,
+  .nm-avatar,
+  .nm-chip {
+    transition: none;
+  }
+}

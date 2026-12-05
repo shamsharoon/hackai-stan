@@ -1,0 +1,13 @@
+pnpm-lock.yaml
+src/generated
+prisma/migrations
+.next
+.next-e2e
+.eve
+.output
+.logs
+test-results
+playwright-report
+.claude
+supabase/.temp
+.perf

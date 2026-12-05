@@ -1,0 +1,14 @@
+.claude
+.logs
+.next
+.next-e2e
+.eve
+.output
+.env
+.env.*
+!.env.example
+test-results
+playwright-report
+supabase/.temp
+supabase/.branches
+*.tsbuildinfo

@@ -1,0 +1,40 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/.next-e2e/
+/out/
+next-env.d.ts
+
+# prisma client, rebuilt by `prisma generate`
+/src/generated/
+
+# dev and test output
+/.logs/
+/test-results/
+/playwright-report/
+/.perf/
+
+# misc
+.DS_Store
+*.pem
+*.tsbuildinfo
+npm-debug.log*
+.pnpm-debug.log*
+
+# local env files. Only .env.example is committed.
+.env
+.env*.local
+
+# vercel
+.vercel
+
+# other checkouts of this repo, made by agents working in parallel
+/.claude/worktrees/
+.env*
+!.env.example
+
+# eve agent build output
+/.eve/
+/.output/
