@@ -2,13 +2,13 @@
 
 Goal: help a creator reach a bigger creator, a brand or a local shop through someone they already know. Map their network with Autumn, find the warm path, explain it with sources, and draft the ask. It must run live for the judges. Full spec: `SPEC.md`. Feature checklist: `features.json`.
 
-Active plan: none yet.
+Active plan: `docs/plans/active/2026-12-05-build-v1.md`
 
 ## Where I stopped
-Spec written (SPEC.md, features.json). No app code yet: hacking starts at midnight Friday.
+Plan and design written on branch `v1`. Foundation (scaffold, schema, sign-in, demo seed) is being built.
 
 ## Next action
-At or after Friday midnight: build v1 from SPEC.md.
+Finish step 2 of the active plan, then run the three parallel workers in step 3.
 
 ## Backlog
 Stan buyer CSV import · top commenters as a source · real second-degree maps for teammates · team slides at https://stan.shamsharoon.com
