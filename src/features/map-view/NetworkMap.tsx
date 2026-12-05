@@ -1,109 +1,347 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import {
+  Heart,
+  MessageCircle,
+  ShoppingBag,
+  type LucideIcon,
+} from "lucide-react";
+import { useMemo, useState } from "react";
+
+import { EmptyState } from "@/components/empty-state";
 import { SectionLabel } from "@/components/section-label";
-import type { Highlight, NetworkMapProps } from "@/features/map-view/types";
-import type { MapPerson } from "@/features/maps/types";
+import { Button } from "@/components/ui/button";
+import {
+  layoutNetworkMap,
+  type EntityEdge,
+  type EntityNode,
+  type HopLink,
+  type PathRank,
+  type PersonNode,
+  type SourceEdge,
+  type SourceNode,
+  type Tie,
+} from "@/features/map-view/layout";
+import type { NetworkMapProps } from "@/features/map-view/types";
+import type { AffiliationKind } from "@/features/maps/types";
+import { cn } from "@/lib/utils";
 
-// Placeholder drawing: three plain columns. The real map replaces the inside of
-// this component and keeps the props and data attributes in ./types.ts.
+import "./network-map.css";
 
-type EntityNode = {
-  entityKey: string;
-  entityName: string;
-  count: number;
+// Draws what layout.ts worked out: three columns of rows, and the lines between
+// them in the two gutters. How each state looks is in network-map.css.
+
+const PERSON_ROW_HEIGHT = 28;
+const SOURCE_ROW_HEIGHT = 28;
+const ENTITY_ROW_HEIGHT = 24;
+// How far a second-hop person sits in from the person they come through.
+const HOP_INDENT = 22;
+// The middle of a first-hop avatar, from the left of the people column.
+const AVATAR_CENTRE_X = 16;
+
+const LABEL_CLASS =
+  "font-mono text-[10px] tracking-[0.18em] text-foreground/40 uppercase";
+
+const TIE_MARKS: Record<Tie, { label: string; Icon: LucideIcon }> = {
+  bought: { label: "Bought", Icon: ShoppingBag },
+  commented: { label: "Commented", Icon: MessageCircle },
+  liked: { label: "Liked", Icon: Heart },
 };
 
-function listSources(people: MapPerson[]): string[] {
-  const labels: string[] = [];
-  for (const person of people) {
-    for (const source of person.sources) {
-      if (!labels.includes(source.label)) {
-        labels.push(source.label);
-      }
-    }
-  }
-  return labels;
-}
+const LINE_CLASS: Record<AffiliationKind, string> = {
+  NOW: "nm-line-now",
+  BEFORE: "nm-line-before",
+  COLLAB: "nm-line-collab",
+};
 
-function listEntities(people: MapPerson[]): EntityNode[] {
-  const byKey = new Map<string, EntityNode>();
-  for (const person of people) {
-    const seenForPerson = new Set<string>();
-    for (const affiliation of person.affiliations) {
-      if (seenForPerson.has(affiliation.entityKey)) {
-        continue;
-      }
-      seenForPerson.add(affiliation.entityKey);
+const LEGEND: { kind: AffiliationKind; label: string }[] = [
+  { kind: "NOW", label: "now" },
+  { kind: "BEFORE", label: "before" },
+  { kind: "COLLAB", label: "collab" },
+];
 
-      const existing = byKey.get(affiliation.entityKey);
-      if (existing === undefined) {
-        byKey.set(affiliation.entityKey, {
-          entityKey: affiliation.entityKey,
-          entityName: affiliation.entityName,
-          count: 1,
-        });
-      } else {
-        existing.count += 1;
-      }
-    }
-  }
-  return [...byKey.values()];
-}
+// The node under the pointer or holding keyboard focus. Its lines stand out.
+type Hot =
+  | { kind: "source"; label: string }
+  | { kind: "person"; id: string }
+  | { kind: "entity"; key: string };
 
-function isPersonLit(highlight: Highlight | null, personId: string): boolean {
-  if (highlight === null) {
+function isSourceEdgeHot(hot: Hot | null, edge: SourceEdge): boolean {
+  if (hot === null) {
     return false;
   }
-  for (const path of highlight.paths) {
-    if (path.personIds.includes(personId)) {
-      return true;
-    }
+  if (hot.kind === "source") {
+    return hot.label === edge.sourceLabel;
+  }
+  if (hot.kind === "person") {
+    return hot.id === edge.personId;
   }
   return false;
 }
 
-function isPersonDashed(highlight: Highlight | null, personId: string): boolean {
-  if (highlight === null) {
+function isEntityEdgeHot(hot: Hot | null, edge: EntityEdge): boolean {
+  if (hot === null) {
     return false;
   }
-  for (const path of highlight.paths) {
-    if (path.dashed && path.personIds.includes(personId)) {
-      return true;
-    }
+  if (hot.kind === "entity") {
+    return hot.key === edge.entityKey;
+  }
+  if (hot.kind === "person") {
+    return hot.id === edge.personId;
   }
   return false;
 }
 
-function isEntityLit(highlight: Highlight | null, entityKey: string): boolean {
-  if (highlight === null) {
+function isHopLinkHot(hot: Hot | null, link: HopLink): boolean {
+  if (hot?.kind !== "person") {
     return false;
   }
-  for (const path of highlight.paths) {
-    if (path.entityKey === entityKey) {
-      return true;
-    }
-  }
-  return false;
+  return hot.id === link.personId || hot.id === link.viaPersonId;
 }
 
-// An edge is lit when it is the last step of a path: its person is the one
-// next to the target, and its entity is the target.
-function isEdgeLit(
-  highlight: Highlight | null,
-  personId: string,
-  entityKey: string,
-): boolean {
-  if (highlight === null) {
-    return false;
+// The data attributes every node and line on a path shares.
+function litAttributes(rank: PathRank) {
+  return {
+    "data-lit": String(rank !== null),
+    "data-rank": rank ?? undefined,
+  };
+}
+
+function initialsOf(name: string): string {
+  const words = name.split(/\s+/).filter((word) => word !== "");
+  let initials = "";
+  for (const word of words.slice(0, 2)) {
+    initials += word.charAt(0).toUpperCase();
   }
-  for (const path of highlight.paths) {
-    const lastPersonId = path.personIds[path.personIds.length - 1];
-    if (path.entityKey === entityKey && lastPersonId === personId) {
-      return true;
-    }
-  }
-  return false;
+  return initials;
+}
+
+// A soft S from one column to the next. The gutter is 100 units wide.
+function curveAcross(fromY: number, toY: number): string {
+  return `M0 ${String(fromY)}C50 ${String(fromY)} 50 ${String(toY)} 100 ${String(toY)}`;
+}
+
+// Down from the contact's avatar, then across to the second-hop person.
+function elbowDown(link: HopLink): string {
+  const startY = link.fromY + PERSON_ROW_HEIGHT / 2 - 2;
+  const endX = AVATAR_CENTRE_X + HOP_INDENT - 12;
+  return `M${String(AVATAR_CENTRE_X)} ${String(startY)}V${String(link.toY - 6)}Q${String(AVATAR_CENTRE_X)} ${String(link.toY)} ${String(AVATAR_CENTRE_X + 6)} ${String(link.toY)}H${String(endX)}`;
+}
+
+function Gutter(props: { height: number; children: React.ReactNode }) {
+  return (
+    <div className="px-2">
+      <svg
+        className="nm-gutter"
+        width="100%"
+        height={props.height}
+        viewBox={`0 0 100 ${String(props.height)}`}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        {props.children}
+      </svg>
+    </div>
+  );
+}
+
+function Legend() {
+  return (
+    <ul className="flex items-center justify-center gap-3">
+      {LEGEND.map((item) => (
+        <li
+          key={item.kind}
+          className={cn(
+            LABEL_CLASS,
+            "flex items-center gap-1.5 tracking-[0.14em]",
+          )}
+        >
+          <svg width="18" height="6" aria-hidden="true">
+            <path
+              className={cn("nm-edge", LINE_CLASS[item.kind])}
+              data-hot="true"
+              d="M1 3H17"
+            />
+          </svg>
+          {item.label}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function SourceRow(props: {
+  node: SourceNode;
+  onHot: (hot: Hot | null) => void;
+}) {
+  const { node, onHot } = props;
+  return (
+    <li
+      data-testid="map-node-source"
+      data-kind="source"
+      data-source-label={node.label}
+      data-lit="false"
+      className="nm-node hover:bg-muted absolute inset-x-0 flex cursor-default items-center justify-between gap-2 rounded-md px-1.5"
+      style={{
+        top: node.y - SOURCE_ROW_HEIGHT / 2,
+        height: SOURCE_ROW_HEIGHT,
+      }}
+      title={node.label}
+      onPointerEnter={() => {
+        onHot({ kind: "source", label: node.label });
+      }}
+      onPointerLeave={() => {
+        onHot(null);
+      }}
+    >
+      <span className="truncate text-[13px] font-medium">{node.label}</span>
+      <span className="tabular text-muted-foreground text-[12px]">
+        {node.count}
+      </span>
+    </li>
+  );
+}
+
+function PersonRow(props: {
+  node: PersonNode;
+  onSelect: ((personId: string) => void) | undefined;
+  onHot: (hot: Hot | null) => void;
+}) {
+  const { node, onSelect, onHot } = props;
+  const notKnownYet = node.kind === "TO_MEET" || node.indented;
+  const title = node.how === null ? node.name : `${node.name} · ${node.how}`;
+  const rowClass =
+    "flex h-full w-full items-center justify-start gap-2 rounded-md px-1.5 text-left text-[13px] font-normal";
+
+  const content = (
+    <>
+      <span
+        className="nm-avatar flex size-5 shrink-0 items-center justify-center rounded-full text-[9px] font-medium"
+        data-outlined={notKnownYet}
+        aria-hidden="true"
+      >
+        {initialsOf(node.name)}
+      </span>
+      <span
+        className={cn(
+          "max-w-[58%] shrink-0 truncate font-medium",
+          node.rank === 0 && "font-semibold",
+        )}
+      >
+        {node.name}
+      </span>
+      <span className="text-muted-foreground min-w-0 flex-1 truncate text-[12px]">
+        {node.how}
+      </span>
+      {node.ties.map((tie) => {
+        const mark = TIE_MARKS[tie];
+        return (
+          <mark.Icon
+            key={tie}
+            role="img"
+            aria-label={mark.label}
+            className="text-foreground/45 size-3 shrink-0"
+          />
+        );
+      })}
+      {node.cached ? (
+        <span
+          className={cn(LABEL_CLASS, "shrink-0 text-[9px] tracking-[0.12em]")}
+        >
+          cached
+        </span>
+      ) : null}
+    </>
+  );
+
+  return (
+    <li
+      data-testid="map-node-person"
+      data-kind="person"
+      data-person-id={node.id}
+      data-person-kind={node.kind}
+      data-dashed={String(node.dashed)}
+      {...litAttributes(node.rank)}
+      className="nm-node absolute right-0"
+      style={{
+        top: node.y - PERSON_ROW_HEIGHT / 2,
+        left: node.indented ? HOP_INDENT : 0,
+        height: PERSON_ROW_HEIGHT,
+      }}
+      title={title}
+      onPointerEnter={() => {
+        onHot({ kind: "person", id: node.id });
+      }}
+      onPointerLeave={() => {
+        onHot(null);
+      }}
+      onFocus={() => {
+        onHot({ kind: "person", id: node.id });
+      }}
+      onBlur={() => {
+        onHot(null);
+      }}
+    >
+      {onSelect === undefined ? (
+        <div className={cn(rowClass, "hover:bg-muted cursor-default")}>
+          {content}
+        </div>
+      ) : (
+        <Button
+          type="button"
+          variant="ghost"
+          className={rowClass}
+          onClick={() => {
+            onSelect(node.id);
+          }}
+        >
+          {content}
+        </Button>
+      )}
+    </li>
+  );
+}
+
+function EntityRow(props: {
+  node: EntityNode;
+  onHot: (hot: Hot | null) => void;
+}) {
+  const { node, onHot } = props;
+  return (
+    <li
+      data-testid="map-node-entity"
+      data-kind="entity"
+      data-entity-key={node.entityKey}
+      data-count={node.count}
+      {...litAttributes(node.rank)}
+      className="nm-node group/entity absolute inset-x-0 flex cursor-default items-center gap-1"
+      style={{
+        top: node.y - ENTITY_ROW_HEIGHT / 2,
+        height: ENTITY_ROW_HEIGHT,
+      }}
+      title={node.name}
+      onPointerEnter={() => {
+        onHot({ kind: "entity", key: node.entityKey });
+      }}
+      onPointerLeave={() => {
+        onHot(null);
+      }}
+    >
+      <span
+        className={cn(
+          "nm-chip group-hover/entity:bg-muted flex h-[22px] min-w-0 items-center rounded-full px-2 text-[13px]",
+          node.current ? "font-medium" : "text-muted-foreground",
+        )}
+      >
+        <span className="truncate">{node.name}</span>
+      </span>
+      {node.count > 1 ? (
+        <span className="tabular text-muted-foreground shrink-0 text-[11px]">
+          ×{node.count}
+        </span>
+      ) : null}
+    </li>
+  );
 }
 
 export function NetworkMap({
@@ -111,113 +349,130 @@ export function NetworkMap({
   highlight,
   onSelectPerson,
 }: NetworkMapProps) {
-  const sources = listSources(people);
-  const entities = listEntities(people);
+  const layout = useMemo(
+    () => layoutNetworkMap(people, highlight),
+    [people, highlight],
+  );
+  const [hot, setHot] = useState<Hot | null>(null);
+
+  if (people.length === 0) {
+    return (
+      <div data-testid="network-map" data-highlighted="false" data-empty="true">
+        <EmptyState title="No one on this map yet" />
+      </div>
+    );
+  }
+
+  const hasPath = highlight !== null && highlight.paths.length > 0;
 
   return (
     <div
       data-testid="network-map"
-      data-highlighted={highlight === null ? "false" : "true"}
-      className="grid gap-8 md:grid-cols-[1fr_2fr_1fr]"
+      data-highlighted={String(hasPath)}
+      className="nm"
     >
-      <section className="flex flex-col gap-3">
-        <SectionLabel as="h3">Sources</SectionLabel>
-        <ul className="flex flex-col gap-1 text-sm">
-          {sources.map((label) => (
-            <li
-              key={label}
-              data-testid="map-node-source"
-              data-kind="source"
-              data-source-label={label}
-            >
-              {label}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="nm-scroll">
+        <div className="nm-canvas">
+          <div className="nm-cols border-border bg-background sticky top-0 z-10 items-center border-b py-2.5">
+            <span className={cn(LABEL_CLASS, "pl-1.5")}>Found in</span>
+            <span />
+            <span className={cn(LABEL_CLASS, "pl-1.5")}>People</span>
+            <Legend />
+            <span className={cn(LABEL_CLASS, "pl-2")}>Where they work</span>
+          </div>
 
-      <section className="flex flex-col gap-3">
-        <SectionLabel as="h3">People</SectionLabel>
-        <ul className="flex flex-col">
-          {people.map((person) => (
-            <li
-              key={person.id}
-              data-testid="map-node-person"
-              data-kind="person"
-              data-person-id={person.id}
-              data-person-kind={person.kind}
-              data-lit={String(isPersonLit(highlight, person.id))}
-              data-dashed={String(isPersonDashed(highlight, person.id))}
-              className="flex flex-col gap-0.5 border-b border-border py-2 last:border-b-0"
-            >
-              {onSelectPerson === undefined ? (
-                <span className="text-sm font-medium">{person.name}</span>
-              ) : (
-                <Button
-                  variant="link"
-                  className="h-auto justify-start p-0"
-                  onClick={() => {
-                    onSelectPerson(person.id);
-                  }}
-                >
-                  {person.name}
-                </Button>
-              )}
-              {person.relation === null ? null : (
-                <span className="text-[13px] text-muted-foreground">
-                  {person.relation}
-                </span>
-              )}
-              <ul className="flex flex-wrap gap-x-3 text-[13px] text-muted-foreground">
-                {person.affiliations.map((affiliation) => (
-                  <li
-                    key={affiliation.id}
-                    data-testid="map-edge"
-                    data-kind="edge"
-                    data-person-id={person.id}
-                    data-entity-key={affiliation.entityKey}
-                    data-edge-kind={affiliation.kind}
-                    data-lit={String(
-                      isEdgeLit(highlight, person.id, affiliation.entityKey),
-                    )}
-                    data-dashed={String(
-                      affiliation.kind === "BEFORE" ||
-                        isPersonDashed(highlight, person.id),
-                    )}
-                  >
-                    {affiliation.kind === "BEFORE" ? "before: " : ""}
-                    {affiliation.entityName}
-                  </li>
+          <div className="nm-cols" style={{ height: layout.height }}>
+            <ul className="relative">
+              {layout.sources.map((node) => (
+                <SourceRow key={node.label} node={node} onHot={setHot} />
+              ))}
+            </ul>
+
+            <Gutter height={layout.height}>
+              {layout.sourceEdges.map((edge) => (
+                <path
+                  key={edge.id}
+                  data-testid="map-source-edge"
+                  data-kind="source-edge"
+                  data-source-label={edge.sourceLabel}
+                  data-person-id={edge.personId}
+                  data-lit="false"
+                  data-hot={isSourceEdgeHot(hot, edge)}
+                  className="nm-edge nm-line-source"
+                  d={curveAcross(edge.fromY, edge.toY)}
+                />
+              ))}
+            </Gutter>
+
+            <div className="relative">
+              <svg
+                className="nm-gutter pointer-events-none absolute top-0 left-0"
+                width={AVATAR_CENTRE_X + HOP_INDENT}
+                height={layout.height}
+                aria-hidden="true"
+              >
+                {layout.hopLinks.map((link) => (
+                  <path
+                    key={link.personId}
+                    data-testid="map-hop-link"
+                    data-kind="hop-link"
+                    data-person-id={link.personId}
+                    data-via-person-id={link.viaPersonId}
+                    data-dashed="true"
+                    {...litAttributes(link.rank)}
+                    data-hot={isHopLinkHot(hot, link)}
+                    className="nm-edge nm-line-hop"
+                    d={elbowDown(link)}
+                  />
+                ))}
+              </svg>
+              <ul>
+                {layout.people.map((node) => (
+                  <PersonRow
+                    key={node.id}
+                    node={node}
+                    onSelect={onSelectPerson}
+                    onHot={setHot}
+                  />
                 ))}
               </ul>
-            </li>
-          ))}
-        </ul>
-      </section>
+              {layout.toMeetLabelY === null ? null : (
+                <SectionLabel
+                  as="div"
+                  className="absolute inset-x-1.5 text-[10px]"
+                  style={{ top: layout.toMeetLabelY - 8 }}
+                >
+                  People to meet
+                </SectionLabel>
+              )}
+            </div>
 
-      <section className="flex flex-col gap-3">
-        <SectionLabel as="h3">Companies</SectionLabel>
-        <ul className="flex flex-col gap-1 text-sm">
-          {entities.map((entity) => (
-            <li
-              key={entity.entityKey}
-              data-testid="map-node-entity"
-              data-kind="entity"
-              data-entity-key={entity.entityKey}
-              data-count={entity.count}
-              data-lit={String(isEntityLit(highlight, entity.entityKey))}
-              className="flex justify-between gap-3"
-            >
-              <span>{entity.entityName}</span>
-              {entity.count > 1 ? (
-                <span className="tabular text-muted-foreground">
-                  ×{entity.count}
-                </span>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      </section>
+            <Gutter height={layout.height}>
+              {layout.entityEdges.map((edge) => (
+                <path
+                  key={edge.id}
+                  data-testid="map-edge"
+                  data-kind="edge"
+                  data-person-id={edge.personId}
+                  data-entity-key={edge.entityKey}
+                  data-edge-kind={edge.kind}
+                  data-dashed={String(edge.dashed)}
+                  {...litAttributes(edge.rank)}
+                  data-hot={isEntityEdgeHot(hot, edge)}
+                  className={cn("nm-edge", LINE_CLASS[edge.kind])}
+                  d={curveAcross(edge.fromY, edge.toY)}
+                />
+              ))}
+            </Gutter>
+
+            <ul className="relative">
+              {layout.entities.map((node) => (
+                <EntityRow key={node.entityKey} node={node} onHot={setHot} />
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

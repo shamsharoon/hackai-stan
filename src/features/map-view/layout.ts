@@ -152,6 +152,10 @@ function describeHow(person: MapPerson): string | null {
     }
     return `Liked ${String(likes.count)} posts`;
   }
+  // Someone to meet has no tie yet, so say what to do first.
+  if (person.suggestion !== null) {
+    return person.suggestion.action;
+  }
   return null;
 }
 
@@ -366,7 +370,7 @@ function placeSources(
   for (const [label, tally] of tallies) {
     wanted.push({ label, count: tally.peopleYs.length, y: averageY(tally) });
   }
-  wanted.sort((a, b) => a.y - b.y || a.label.localeCompare(b.label));
+  wanted.sort((a, b) => a.y - b.y);
 
   const wantedYs: number[] = [];
   for (const source of wanted) {
