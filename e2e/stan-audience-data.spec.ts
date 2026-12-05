@@ -5,6 +5,7 @@ import {
   loadAudienceFile,
   newMember,
   personNode,
+  readCredits,
   startMap,
   waitForMap,
 } from "./mapping-helpers";
@@ -43,7 +44,7 @@ test("loading the Stan audience file puts buyers, commenters and likers on the m
   await expect(page.getByTestId("map-node-person")).toHaveCount(14);
 });
 
-test("the audience is on the map from the first second, before research ends", async ({
+test("the audience is on the map from the first second, and keeps what each person did once research ends", async ({
   page,
 }) => {
   await signIn(page, uniqueEmail("audience-first"));
@@ -59,9 +60,17 @@ test("the audience is on the map from the first second, before research ends", a
   await expect(page.getByTestId("progress-people")).toHaveText("2");
   await expect(page.getByTestId("progress-newest")).toContainText("Ada Buyer");
   await expect(page.getByTestId("progress-newest")).toContainText("Cy Liker");
+
+  await waitForMap(page);
+  const ada = personNode(page, "Ada Buyer");
+  await expect(ada.getByLabel("Bought")).toBeVisible();
+  await expect(ada).not.toContainText("cached");
+  const cy = personNode(page, "Cy Liker");
+  await expect(cy.getByLabel("Liked")).toBeVisible();
+  await expect(cy.getByLabel("Bought")).toHaveCount(0);
 });
 
-test("the seeded demo audience can be used instead of a file", async ({
+test("the seeded demo audience can be used instead of a file, and maps at once for no credits", async ({
   page,
 }) => {
   await signIn(page, uniqueEmail("audience-demo"));
@@ -77,6 +86,23 @@ test("the seeded demo audience can be used instead of a file", async ({
     "14 people",
   );
   await expect(page.getByTestId("new-map-submit")).toBeEnabled();
+
+  const mapId = await startMap(page);
+
+  await expect(page.getByTestId("map-status")).toHaveAttribute(
+    "data-status",
+    "READY",
+  );
+  await expect(page.getByTestId("map-progress")).toHaveCount(0);
+  const people = page.getByTestId("map-node-person");
+  await expect(people).toHaveCount(14);
+  await expect(people.filter({ hasText: "cached" })).toHaveCount(14);
+  await expect(
+    personNode(page, "Priya Raman").getByLabel("Bought"),
+  ).toBeVisible();
+
+  await page.goto("/maps/new");
+  expect(await readCredits(page, mapId)).toBe(0);
 });
 
 test("a bad row in the file is named, and nothing is loaded", async ({
