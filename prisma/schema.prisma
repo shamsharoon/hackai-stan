@@ -68,7 +68,6 @@ model ResearchRun {
   kind         ResearchRunKind
   status       ResearchRunStatus @default(RUNNING)
   autumnTaskId String?
-  rowsCursor   String?
   message      String?
   rowsSaved    Int               @default(0)
   creditsUsed  Float             @default(0)

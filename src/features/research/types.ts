@@ -12,7 +12,6 @@ export type ResearchRun = {
   kind: RunKind;
   status: RunStatus;
   autumnTaskId: string | null;
-  rowsCursor: string | null;
   message: string | null;
   rowsSaved: number;
   creditsUsed: number;

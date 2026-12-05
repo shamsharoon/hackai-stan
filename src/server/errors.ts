@@ -58,17 +58,10 @@ export class NotConnectedError extends AppError {
   }
 }
 
-export class NotImplementedError extends AppError {
-  constructor(message = "Not built yet.") {
-    super("NOT_IMPLEMENTED", 501, message);
-  }
-}
-
 function trpcCodeForStatus(status: number): TRPCError["code"] {
   if (status === 400) return "BAD_REQUEST";
   if (status === 401) return "UNAUTHORIZED";
   if (status === 404) return "NOT_FOUND";
-  if (status === 501) return "NOT_IMPLEMENTED";
   if (status === 503) return "SERVICE_UNAVAILABLE";
   return "INTERNAL_SERVER_ERROR";
 }
