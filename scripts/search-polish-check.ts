@@ -2,7 +2,8 @@
 // the real OPENROUTER_API_KEY from .env. It makes two paid model calls.
 //   scripts/dev-agent.sh && pnpm exec tsx scripts/search-polish-check.ts
 // Prints the template ask and what is on screen once the model has answered,
-// then checks that an ask the creator has started editing is left alone.
+// saves a screenshot of it to .logs/search-polish.png, then checks that an ask
+// the creator has started editing is left alone.
 import { strict as assert } from "node:assert";
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -10,6 +11,7 @@ import { readFile } from "node:fs/promises";
 import { chromium, type Page } from "@playwright/test";
 
 const baseURL = (await readFile(".logs/dev.url", "utf8")).trim();
+const SCREENSHOT_PATH = ".logs/search-polish.png";
 
 async function readSignInLink(email: string): Promise<string> {
   const prefix = `[dev sign-in] ${email} `;
@@ -30,11 +32,28 @@ async function readAsk(page: Page): Promise<string> {
   return `Subject: ${subject}\n\n${body}`;
 }
 
-function polishAnswered(page: Page) {
-  return page.waitForResponse(
-    (response) => response.url().includes("search.polish"),
-    { timeout: 30_000 },
-  );
+async function countPolishCalls(): Promise<number> {
+  const log = await readFile(".logs/dev.log", "utf8");
+  let calls = 0;
+  for (const line of log.split("\n")) {
+    if (line.includes("POST /api/trpc/search.polish")) {
+      calls += 1;
+    }
+  }
+  return calls;
+}
+
+// Waits for the dev server to log one more polish call, which it does when the
+// model's answer has gone out. The browser cannot tell: the tRPC link streams,
+// so it has the response's headers long before the answer.
+async function polishAnswered(callsBefore: number): Promise<void> {
+  for (let attempt = 0; attempt < 150; attempt += 1) {
+    if ((await countPolishCalls()) > callsBefore) {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  throw new Error("no polish answer in .logs/dev.log after 30 s");
 }
 
 const browser = await chromium.launch();
@@ -54,32 +73,48 @@ const input = page.getByTestId("search-input");
 
 // 1. The template shows first. The rewrite takes its place when the model
 // gives a usable one. Otherwise the template stays.
-const firstAnswer = polishAnswered(page);
+const callsBeforeNotion = await countPolishCalls();
+// Resolves when the rewrite is on screen, which it never is if the template
+// stays.
+const polishedOnScreen = page
+  .locator('[data-testid="ask"][data-origin="polished"]')
+  .waitFor({ timeout: 30_000 })
+  .then(
+    () => Date.now(),
+    () => null,
+  );
 const startedAt = Date.now();
 await input.fill("Notion");
 await input.press("Enter");
 await page.locator('[data-testid="ask"][data-origin="template"]').waitFor();
 const templateMs = Date.now() - startedAt;
 const template = await readAsk(page);
-await firstAnswer;
+await polishAnswered(callsBeforeNotion);
+// The rewrite fades in.
 await page.waitForTimeout(500);
-const answeredMs = Date.now() - startedAt;
 const origin = await ask.getAttribute("data-origin");
 const shown = await readAsk(page);
+await page.screenshot({ path: SCREENSHOT_PATH });
 
 console.log(`--- template ask, on screen after ${String(templateMs)} ms ---`);
 console.log(template);
-console.log(
-  `--- after the model answered (${String(answeredMs)} ms) the ask is: ${origin ?? "?"} ---`,
-);
+if (origin === "polished") {
+  const polishedAt = await polishedOnScreen;
+  const polishedMs = (polishedAt ?? Date.now()) - startedAt;
+  console.log(`--- polished ask, on screen after ${String(polishedMs)} ms ---`);
+} else {
+  console.log(`--- the model answered and the ask is: ${origin ?? "?"} ---`);
+}
 console.log(shown);
+console.log(`--- screenshot: ${SCREENSHOT_PATH} ---`);
 assert.ok(shown.includes("Hi Priya"), "the ask still greets Priya by name");
-assert.ok(!/\[[^\]]*\]/.test(shown), "the ask has no blank left to fill in");
+assert.ok(shown.includes("Notion"), "the ask still names Notion");
+assert.ok(!/[[\]{}]/.test(shown), "the ask has no blank or token left in it");
 
 // 2. An ask the creator is already editing keeps their words.
 const workbench = page.getByTestId("map-workbench");
 const firstSearchId = await workbench.getAttribute("data-search-id");
-const answered = polishAnswered(page);
+const callsBeforeStripe = await countPolishCalls();
 await input.fill("Stripe");
 await input.press("Enter");
 await page
@@ -88,7 +123,7 @@ await page
   )
   .waitFor();
 await page.getByTestId("ask-body").fill("My own words.");
-await answered;
+await polishAnswered(callsBeforeStripe);
 await page.waitForTimeout(500);
 assert.equal(await ask.getAttribute("data-origin"), "edited");
 assert.equal(

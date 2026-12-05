@@ -128,6 +128,31 @@ describe("polishing an ask", () => {
     expect(polished.err).toBe(true);
   });
 
+  // The real model kept "Would you be open to sharing it with them?" here on
+  // 2026-12-05, which is the goal said in the template's own words.
+  it("gives back a rewrite of an ask to the target in person", async () => {
+    const input = askFor(demoPeople(), "Priya Raman", "PROMOTE");
+    expect(input.draft.body).toContain("sharing it with them?");
+    stubModel((sent) => ({
+      subject: "A quick favour",
+      body: sentAskBody(sent).replace(
+        "No pressure if not.",
+        "No worries if it's not a fit.",
+      ),
+    }));
+
+    const polished = await polishDraft(input);
+
+    expect(polished.ok).toBe(true);
+    expect(polished.val).toEqual({
+      subject: "A quick favour",
+      body: input.draft.body.replace(
+        "No pressure if not.",
+        "No worries if it's not a fit.",
+      ),
+    });
+  });
+
   it("turns away a rewrite with a blank left to fill in", async () => {
     stubModel((sent) => ({
       subject: "A quick favour",
@@ -184,6 +209,34 @@ describe("polishing an ask", () => {
     }));
 
     const polished = await polishDraft(notionAsk());
+
+    expect(polished.err).toBe(true);
+  });
+
+  // The model's commonest change, seen with the real key on 2026-12-05.
+  it("turns away a rewrite that swaps the thank-you for a wish", async () => {
+    stubModel((sent) => ({
+      subject: "A quick favour",
+      body: sentAskBody(sent).replace(
+        PURCHASE,
+        "I hope you are enjoying the 12-Week Launch Program. ",
+      ),
+    }));
+
+    const polished = await polishDraft(notionAsk());
+
+    expect(polished.err).toBe(true);
+  });
+
+  it("turns away a rewrite that no longer asks its question", async () => {
+    const input = notionAsk();
+    expect(input.draft.body).toContain(ASK);
+    stubModel((sent) => ({
+      subject: "A quick favour",
+      body: sentAskBody(sent).replace(/Would you be open to[^?]*\?/, ""),
+    }));
+
+    const polished = await polishDraft(input);
 
     expect(polished.err).toBe(true);
   });
