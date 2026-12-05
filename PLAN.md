@@ -6,7 +6,7 @@ Active plan: none. Last done: `docs/plans/done/2026-12-05-build-v1.md`
 
 ## Where I stopped
 
-v1 is live at https://warm-path-tawny.vercel.app (Vercel project `warm-path`, hosted Supabase project `warm-path`) from branch `v1`. 19 of 21 features pass: 174 unit tests, 59 browser tests, 11 of 11 live checks. Not done: the bonus email send (cut with Resend) and the demo maps.
+v1 is live at https://warm-path-tawny.vercel.app (Vercel project `warm-path`, hosted Supabase project `warm-path`) from branch `v1`. 19 of 21 features pass: 178 unit tests, 59 browser tests, 9 of 9 live checks with `scripts/live-check.ts`. Not done: the bonus email send (cut with Resend) and the demo maps.
 
 ## Next action
 
