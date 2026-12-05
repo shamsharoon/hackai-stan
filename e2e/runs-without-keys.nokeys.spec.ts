@@ -15,11 +15,12 @@ test("with no keys the app starts and shows not-connected states", async ({
   );
 
   await page.goto("/settings");
-  for (const service of ["autumn", "claude", "resend"]) {
+  for (const service of ["autumn", "model"]) {
     await expect(page.getByTestId(`connection-${service}`)).toHaveText(
       "not connected",
     );
   }
+  await expect(page.getByTestId("connection-supabase")).toHaveText("connected");
 });
 
 test("with no keys the seeded demo map opens with people on it", async ({

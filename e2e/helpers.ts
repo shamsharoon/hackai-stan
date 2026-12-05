@@ -46,7 +46,9 @@ export async function readSignInLink(email: string): Promise<string> {
   return link;
 }
 
-// Signs in the way a person does: ask for a link, then open it.
+// Signs in the way a person does: ask for a link, then open it. The link comes
+// from the "[dev sign-in] <email> <url>" line in this project's server log.
+// Use a new uniqueEmail() per test, so tests never share a user.
 export async function signIn(page: Page, email: string): Promise<void> {
   await page.goto("/");
   await page.getByTestId("signin-email").fill(email);
@@ -55,6 +57,7 @@ export async function signIn(page: Page, email: string): Promise<void> {
 
   const link = await readSignInLink(email);
   await page.goto(link);
+  await expect(page).toHaveURL(/\/maps\//);
 }
 
 // Opens the seeded demo map from the maps list. Sign in first.

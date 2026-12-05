@@ -40,12 +40,25 @@ test("a magic link works once", async ({ page, browser }) => {
   await secondContext.close();
 });
 
+test("a signed-in visitor who opens / goes straight to the app", async ({
+  page,
+}) => {
+  await signIn(page, uniqueEmail("return"));
+  await expect(page).toHaveURL(/\/maps\/new$/);
+
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/maps\/new$/);
+});
+
 test("a signed-out visitor is sent to the sign-in page", async ({ page }) => {
   await page.goto("/maps/new");
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByTestId("signin-email")).toBeVisible();
 
   await page.goto("/settings");
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.goto("/maps/demo-map");
   await expect(page).toHaveURL(/\/$/);
 });
 
