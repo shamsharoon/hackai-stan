@@ -2,7 +2,14 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 
 import { EmptyState } from "@/components/empty-state";
 import { SectionLabel } from "@/components/section-label";
@@ -183,14 +190,17 @@ export function MapWorkbench(props: {
     );
   }
 
+  const searchFromUrl = useEffectEvent(() => {
+    search(initialQuery, initialGoal);
+  });
   const ranInitialSearch = useRef(false);
   useEffect(() => {
     if (ranInitialSearch.current || isMapping) {
       return;
     }
     ranInitialSearch.current = true;
-    search(initialQuery, initialGoal);
-  }, []);
+    searchFromUrl();
+  }, [isMapping]);
 
   const searchId = result?.search.searchId ?? null;
   useEffect(() => {

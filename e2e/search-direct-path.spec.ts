@@ -1,6 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { openDemoMap, signIn, uniqueEmail } from "./helpers";
+import { addLink, startMap, waitForMap } from "./mapping-helpers";
 import {
   entityOnMap,
   pathCards,
@@ -9,6 +10,17 @@ import {
 } from "./search-helpers";
 
 const TIME_LIMIT_MS = 2000;
+const PROGRESS_POLL = /\/api\/trpc\/[^?]*research\.progress/;
+
+function countSearchCalls(page: Page): { count: number } {
+  const calls = { count: 0 };
+  page.on("request", (request) => {
+    if (request.url().includes("search.run")) {
+      calls.count += 1;
+    }
+  });
+  return calls;
+}
 
 test("searching a company someone works at lights the path, with the why, a source and an ask", async ({
   page,
@@ -79,13 +91,7 @@ test("a link with ?q= opens straight on the result and searches once", async ({
   page,
 }) => {
   await signIn(page, uniqueEmail("direct-link"));
-
-  let searchCalls = 0;
-  page.on("request", (request) => {
-    if (request.url().includes("search.run")) {
-      searchCalls += 1;
-    }
-  });
+  const searchCalls = countSearchCalls(page);
 
   await page.goto("/maps/demo-map?q=Maya+Okafor&goal=promote");
 
@@ -96,7 +102,30 @@ test("a link with ?q= opens straight on the result and searches once", async ({
   );
   await expect(pathCards(page).first()).toContainText("Farah Qureshi");
   await expect(page.getByTestId("ask-body")).toHaveValue(/Maya Okafor/);
-  expect(searchCalls).toBe(1);
+  expect(searchCalls.count).toBe(1);
+});
+
+test("a link with ?q= to a map that is still mapping searches once when the map opens", async ({
+  page,
+}) => {
+  await signIn(page, uniqueEmail("direct-link-mapping"));
+  await page.route(PROGRESS_POLL, (route) => route.abort());
+  await page.goto("/maps/new");
+  await addLink(page, "https://github.com/example-creator");
+  const mapId = await startMap(page);
+  const searchCalls = countSearchCalls(page);
+
+  await page.goto(`/maps/${mapId}?q=Shopify`);
+  await expect(page.getByTestId("map-status")).toHaveAttribute(
+    "data-status",
+    "MAPPING",
+  );
+  await page.unroute(PROGRESS_POLL);
+  await waitForMap(page);
+
+  await expect(page.getByTestId("search-input")).toHaveValue("Shopify");
+  await expect(pathCards(page).first()).toContainText("now at Shopify");
+  expect(searchCalls.count).toBe(1);
 });
 
 test("a company nobody is tied to says there is no path", async ({ page }) => {
