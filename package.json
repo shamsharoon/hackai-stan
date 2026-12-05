@@ -16,6 +16,7 @@
     "postinstall": "prisma generate",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "perf": "tsx --conditions=react-server scripts/perf.cts",
     "start": "next start",
     "test:e2e": "scripts/prepare-env.sh && playwright install chromium && playwright test",
     "typecheck": "tsc --noEmit",
