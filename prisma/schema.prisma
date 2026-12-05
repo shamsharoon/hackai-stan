@@ -7,37 +7,8 @@ datasource db {
   provider = "postgresql"
 }
 
-model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  createdAt DateTime @default(now())
-
-  sessions Session[]
-  mcpKeys  McpKey[]
-  maps     Map[]
-  searches Search[]
-}
-
-model MagicLinkToken {
-  id        String    @id @default(cuid())
-  email     String
-  tokenHash String    @unique
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
-}
-
-model Session {
-  id        String   @id @default(cuid())
-  userId    String
-  tokenHash String   @unique
-  expiresAt DateTime
-  createdAt DateTime @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-}
+// Sign-in lives in Supabase Auth. A user id below is the Supabase user id
+// (a uuid string). It has no foreign key because auth.users is outside Prisma.
 
 model McpKey {
   id        String    @id @default(cuid())
@@ -46,8 +17,6 @@ model McpKey {
   prefix    String
   revokedAt DateTime?
   createdAt DateTime  @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }
@@ -72,7 +41,6 @@ model Map {
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
-  owner    User?         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   people   Person[]
   runs     ResearchRun[]
   searches Search[]
@@ -213,7 +181,6 @@ model Search {
   createdAt   DateTime       @default(now())
 
   map  Map           @relation(fields: [mapId], references: [id], onDelete: Cascade)
-  user User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
   runs ResearchRun[]
 
   @@index([mapId])

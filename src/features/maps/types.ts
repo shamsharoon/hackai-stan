@@ -104,8 +104,9 @@ export type MapWithPeople = {
   people: MapPerson[];
 };
 
-// What a writer passes to DB_UTILS.savePerson. Affiliations are matched by
-// (entity, kind), so saving the same person twice changes nothing.
+// What a writer passes to DB_UTILS.savePerson. The saved person ends up with
+// exactly these affiliations, matched by (entity, kind), so pass the full list
+// every time. Saving the same person twice changes nothing.
 export type AffiliationInput = {
   entityName: string;
   kind: AffiliationKind;

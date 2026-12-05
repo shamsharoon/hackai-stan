@@ -195,8 +195,10 @@ export const DB_UTILS = {
     }
   },
 
-  // Creates or overwrites one person, found by identityKey. Affiliations are
-  // added or updated, never removed, so a later research pass can add past jobs.
+  // Makes one person match the input. The person is found by identityKey, and
+  // their affiliations end up as exactly the ones listed: missing ones are
+  // added, changed ones updated, and ones no longer listed removed. Saving the
+  // same input twice changes nothing the second time.
   async savePerson(
     mapId: string,
     person: PersonInput,
@@ -230,6 +232,7 @@ export const DB_UTILS = {
           select: { id: true },
         });
 
+        const keptIds: string[] = [];
         for (const affiliation of person.affiliations) {
           const entityKey = toEntityKey(affiliation.entityName);
           const details = {
@@ -237,7 +240,7 @@ export const DB_UTILS = {
             role: affiliation.role,
             sourceUrl: affiliation.sourceUrl,
           };
-          await tx.affiliation.upsert({
+          const kept = await tx.affiliation.upsert({
             where: {
               personId_entityKey_kind: {
                 personId: row.id,
@@ -252,8 +255,14 @@ export const DB_UTILS = {
               ...details,
             },
             update: details,
+            select: { id: true },
           });
+          keptIds.push(kept.id);
         }
+
+        await tx.affiliation.deleteMany({
+          where: { personId: row.id, id: { notIn: keptIds } },
+        });
 
         return row;
       });
