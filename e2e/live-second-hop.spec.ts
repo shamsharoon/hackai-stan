@@ -128,6 +128,37 @@ test("a second hop that finds no one says what it cost and hands off to Grow you
   expect(await readMapCredits(page)).toBe(creditsAfter);
 });
 
+test("when the Grow research cannot start, the panel still suggests from the map", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await signIn(page, uniqueEmail("hop-no-grow"));
+  await mapOwnNetwork(page);
+  const creditsBefore = await readMapCredits(page);
+  // The request never reaches the server, as when the connection drops.
+  await page.route(/\/api\/trpc\/[^?]*grow\.start/, (route) => route.abort());
+
+  await searchFor(page, "Nowhere Studio");
+
+  await expect(page.getByTestId("second-hop")).toHaveAttribute(
+    "data-state",
+    "empty",
+    { timeout: RUN_TIMEOUT },
+  );
+  const grow = page.getByTestId("grow-network");
+  await expect(grow).toHaveAttribute("data-source", "map");
+  await expect(page.getByTestId("grow-suggestion")).toHaveCount(3);
+  await expect(page.getByTestId("grow-note")).toContainText(
+    "from your own map",
+  );
+  await expect(page.getByTestId("grow-action").first()).toContainText(
+    "who they know at Nowhere Studio",
+  );
+
+  // The empty hop still cost credits, and the map's total shows them.
+  await expect.poll(() => readMapCredits(page)).toBe(creditsBefore + 2);
+});
+
 test("the shared demo map runs no second hop and says why", async ({
   page,
 }) => {

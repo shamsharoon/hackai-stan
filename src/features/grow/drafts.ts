@@ -14,19 +14,33 @@ export type SuggestionDraftInput = {
 
 const QUESTION = "What is one thing you would tell someone just starting out?";
 
-// A topic that starts with one of these is about the person, not a subject:
-// "her last issue" cannot be said back to her.
-const PRONOUN_START = /^(her|his|their|its|this|that)\b/i;
+// The action is written to the creator: "Comment on his Fast Link post with
+// how press-to-navigate would help a small creator site". What it names
+// sits after the verb and before the advice on what to say.
+const AFTER_VERB = /^(?:comment on|reply to|respond to|react to)\s+(.+)$/i;
+const AFTER_ABOUT = /\babout\s+(.+)$/i;
+const ADVICE = /\s+with\s+.*$/i;
+const THEIRS = /^(?:his|her|their)\s+/i;
 
-// "Reply to his post about what brands look for in creators" names what the
-// post is about. Null when the action does not say.
-function topicOf(action: string): string | null {
-  const match = /\babout (.+?)[.!]?$/i.exec(action.trim());
-  const topic = match?.[1];
-  if (topic === undefined || PRONOUN_START.test(topic)) {
+// What the reply is about, said to the person: "your Fast Link post". Null
+// when the action does not name it.
+function subjectOf(action: string, first: string): string | null {
+  const text = action.trim().replace(/[.!]$/, "");
+  const named = AFTER_VERB.exec(text)?.[1] ?? AFTER_ABOUT.exec(text)?.[1];
+  if (named === undefined) {
     return null;
   }
-  return topic;
+
+  const subject = named.replace(ADVICE, "").replace(/’/g, "'").trim();
+  if (subject === "") {
+    return null;
+  }
+  // The action talks about them. The draft talks to them.
+  const byName = `${first}'s `.toLowerCase();
+  if (subject.toLowerCase().startsWith(byName)) {
+    return `your ${subject.slice(byName.length)}`;
+  }
+  return subject.replace(THEIRS, "your ");
 }
 
 function whoIAm(product: string | null): string {
@@ -38,20 +52,20 @@ function whoIAm(product: string | null): string {
 
 const DRAFTS: Record<
   Suggestion["draftKind"],
-  (first: string, topic: string | null, product: string | null) => string
+  (first: string, subject: string | null, product: string | null) => string
 > = {
-  comment: (first, topic, product) => {
+  comment: (first, subject, product) => {
     const reaction =
-      topic === null
+      subject === null
         ? `${first}, this one stuck with me.`
-        : `${first}, your point about ${topic} is one I keep coming back to.`;
+        : `${first}, ${subject} stuck with me.`;
     return `${reaction} ${whoIAm(product)} ${QUESTION}`;
   },
-  email: (first, topic, product) => {
+  email: (first, subject, product) => {
     const reaction =
-      topic === null
+      subject === null
         ? "I have been following your work and wanted to say hello."
-        : `I just read your piece about ${topic} and it stayed with me.`;
+        : `I just read ${subject} and it stayed with me.`;
     return [
       `Hi ${first},`,
       `${reaction} ${whoIAm(product)}`,
@@ -62,10 +76,7 @@ const DRAFTS: Record<
 };
 
 export function writeSuggestionDraft(input: SuggestionDraftInput): string {
+  const first = firstName(input.name);
   const write = DRAFTS[input.suggestion.draftKind];
-  return write(
-    firstName(input.name),
-    topicOf(input.suggestion.action),
-    input.product,
-  );
+  return write(first, subjectOf(input.suggestion.action, first), input.product);
 }

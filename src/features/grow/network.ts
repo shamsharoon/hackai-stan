@@ -46,6 +46,12 @@ export function describeRole(person: MapPerson): string | null {
   return parts.length === 0 ? null : parts.join(" · ");
 }
 
+// Research writes a relation in lower case ("hackathon teammate"). On a line
+// of its own it starts with a capital.
+export function capitalise(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 export function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] ?? name;
 }

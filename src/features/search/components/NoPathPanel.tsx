@@ -1,5 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+
 import { SectionLabel } from "@/components/section-label";
 import { GrowNetwork } from "@/features/grow/components/GrowNetwork";
 import { countKnown, describeSmallNetwork } from "@/features/grow/network";
@@ -30,6 +33,17 @@ function NoPathForSearch(props: {
       onSearchAgain(search.query, search.goal);
     },
   });
+
+  // A hop that found no one still cost credits. Reading the page again shows
+  // them in the map's total.
+  const router = useRouter();
+  const spentWithoutPath =
+    hop.view.state === "empty" || hop.view.state === "failed";
+  useEffect(() => {
+    if (spentWithoutPath) {
+      router.refresh();
+    }
+  }, [spentWithoutPath, router]);
 
   return (
     <div

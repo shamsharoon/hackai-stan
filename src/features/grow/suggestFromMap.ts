@@ -1,5 +1,10 @@
 import { GROW_SUGGESTION_COUNT } from "@/config/choices";
-import { currentJob, describeRole, firstName } from "@/features/grow/network";
+import {
+  capitalise,
+  currentJob,
+  describeRole,
+  firstName,
+} from "@/features/grow/network";
 import { topProduct } from "@/features/grow/niche";
 import type { GrowSuggestion } from "@/features/grow/types";
 import { describeInteractions } from "@/features/maps/interactions";
@@ -69,7 +74,7 @@ const OWN_SUGGESTIONS: Record<OwnKind, OwnSuggestion> = {
         ? `Catch up with ${first}`
         : `Ask ${first} who they know at ${targetName}`,
     why: ({ person }) => {
-      const tie = person.relation ?? "On your map";
+      const tie = capitalise(person.relation ?? "On your map");
       const job = currentJob(person);
       return job === null ? `${tie}.` : `${tie}. Now at ${job.entityName}.`;
     },

@@ -1,5 +1,5 @@
 import { SECOND_HOP_CONNECTIONS } from "@/config/choices";
-import { currentJob } from "@/features/grow/network";
+import { capitalise, currentJob } from "@/features/grow/network";
 import { describeInteractions } from "@/features/maps/interactions";
 import type { MapPerson } from "@/features/maps/types";
 import { readTie, scorePath, type Tie } from "@/features/search/tieStrength";
@@ -29,12 +29,24 @@ function describePick(
   const isCollaborator = tie.signals.includes("collaborator");
   const how =
     isCollaborator && person.relation !== null
-      ? person.relation
+      ? capitalise(person.relation)
       : (interactions ?? "On your map");
   if (company === null) {
     return how;
   }
   return `${how} · at ${company}`;
+}
+
+// The one link Autumn is given for a person. LinkedIn sits behind a sign-in,
+// so a GitHub page or a personal site, where collaborators are listed in the
+// open, goes first when the person has one.
+function readableLink(person: MapPerson): string | null {
+  for (const link of person.profileLinks) {
+    if (!link.toLowerCase().includes("linkedin.com")) {
+      return link;
+    }
+  }
+  return person.profileLinks[0] ?? null;
 }
 
 // A profile link and a company are what Autumn starts from, so people who have
@@ -61,7 +73,7 @@ export function pickConnections(
 
     const tie = readTie(person);
     const company = currentJob(person)?.entityName ?? null;
-    const profileLink = person.profileLinks[0] ?? null;
+    const profileLink = readableLink(person);
     scored.push({
       pick: {
         personId: person.id,
