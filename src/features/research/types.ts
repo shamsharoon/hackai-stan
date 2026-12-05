@@ -24,8 +24,28 @@ export type ResearchRun = {
 
 export type RunProgress = Pick<
   ResearchRun,
-  "id" | "kind" | "status" | "message" | "rowsSaved" | "creditsUsed" | "error"
+  | "id"
+  | "kind"
+  | "status"
+  | "message"
+  | "rowsSaved"
+  | "creditsUsed"
+  | "error"
+  | "createdAt"
 >;
+
+export function toRunProgress(run: ResearchRun): RunProgress {
+  return {
+    id: run.id,
+    kind: run.kind,
+    status: run.status,
+    message: run.message,
+    rowsSaved: run.rowsSaved,
+    creditsUsed: run.creditsUsed,
+    error: run.error,
+    createdAt: run.createdAt,
+  };
+}
 
 // What the progress screen shows. Read fresh on every poll.
 export type MapProgress = {

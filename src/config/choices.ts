@@ -23,3 +23,18 @@ export const MAX_AUDIENCE_MEMBERS = 200;
 
 // The default model on OpenRouter. OPENROUTER_MODEL overrides it.
 export const DEFAULT_OPENROUTER_MODEL = "anthropic/claude-sonnet-4.5";
+
+// How many of the creator's connections a live second hop asks Autumn about.
+export const SECOND_HOP_CONNECTIONS = 3;
+
+// A second hop or a Grow run still going after this long is stopped, so the
+// panel never waits forever. Real runs took 115 and 47 seconds (December 2026).
+export const SECOND_HOP_TIMEOUT_MS = 5 * 60_000;
+export const GROW_TIMEOUT_MS = 3 * 60_000;
+
+// How long each usually takes, for the line under its progress.
+export const SECOND_HOP_USUAL_SECONDS = 120;
+export const GROW_USUAL_SECONDS = 50;
+
+// How many people Grow your network suggests.
+export const GROW_SUGGESTION_COUNT = 3;
