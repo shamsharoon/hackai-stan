@@ -17,6 +17,12 @@ export function isSmallNetwork(people: MapPerson[]): boolean {
   return countKnown(people) < SMALL_NETWORK_THRESHOLD;
 }
 
+// Why a small map is shown Grow your network instead of paths.
+export function describeSmallNetwork(knownCount: number): string {
+  const people = knownCount === 1 ? "1 person" : `${String(knownCount)} people`;
+  return `Your map has ${people}. Here is who to talk to next.`;
+}
+
 // Where someone works now. Null when the map does not say.
 export function currentJob(person: MapPerson): MapAffiliation | null {
   for (const affiliation of person.affiliations) {

@@ -32,5 +32,9 @@ export const SECOND_HOP_CONNECTIONS = 3;
 export const SECOND_HOP_TIMEOUT_MS = 5 * 60_000;
 export const GROW_TIMEOUT_MS = 3 * 60_000;
 
+// How long each usually takes, for the line under its progress.
+export const SECOND_HOP_USUAL_SECONDS = 120;
+export const GROW_USUAL_SECONDS = 50;
+
 // How many people Grow your network suggests.
 export const GROW_SUGGESTION_COUNT = 3;
