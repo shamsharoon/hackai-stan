@@ -32,3 +32,8 @@ npm-debug.log*
 # other checkouts of this repo, made by agents working in parallel
 /.claude/worktrees/
 .env*
+!.env.example
+
+# eve agent build output
+/.eve/
+/.output/

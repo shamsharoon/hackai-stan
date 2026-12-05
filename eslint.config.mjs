@@ -14,6 +14,9 @@ export default defineConfig([
     "src/generated/**",
     "test-results/**",
     "playwright-report/**",
+    // Build output of the eve agent.
+    ".eve/**",
+    ".output/**",
     // Other checkouts of this repo live here while agents work in parallel.
     ".claude/**",
   ]),
