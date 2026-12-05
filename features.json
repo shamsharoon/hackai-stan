@@ -1,0 +1,225 @@
+[
+  {
+    "id": "signin-magic-link",
+    "description": "A visitor signs in with an email magic link and lands on Map your network",
+    "steps": [
+      "Open /",
+      "Enter an email",
+      "Open the magic link",
+      "See the Map your network screen"
+    ],
+    "passes": false
+  },
+  {
+    "id": "stan-audience-data",
+    "description": "Loading a Stan-shaped audience file adds buyers, commenters and likers to the map, each showing what they did",
+    "steps": [
+      "Sign in",
+      "Load the Stan audience file (or use the seeded demo audience)",
+      "Click Map my network",
+      "See audience members on the map marked bought, commented or liked"
+    ],
+    "passes": false
+  },
+  {
+    "id": "map-from-handles",
+    "description": "A creator pastes public links and Autumn maps their network with live progress",
+    "steps": [
+      "Sign in",
+      "Paste at least one public profile link",
+      "Click Map my network",
+      "See progress: source being read, people found, credits used",
+      "See the map when it finishes"
+    ],
+    "passes": false
+  },
+  {
+    "id": "past-jobs-pass",
+    "description": "After mapping, a follow-up pass adds each person's past employers with sources",
+    "steps": [
+      "Finish a map",
+      "See past companies appear on people",
+      "Open a person and see the source for a past job"
+    ],
+    "passes": false
+  },
+  {
+    "id": "network-map-view",
+    "description": "The saved map shows sources, people and current and past companies, with shared-company counts",
+    "steps": [
+      "Open a ready map",
+      "See sources on the left, people in the middle, companies on the right",
+      "See solid lines for now and dashed lines for before",
+      "See a count on a company several people share"
+    ],
+    "passes": false
+  },
+  {
+    "id": "search-direct-path",
+    "description": "Searching a company someone works at now lights the path with the why, source and a draft ask",
+    "steps": [
+      "Open a ready map",
+      "Type a company a connection works at",
+      "See the path lit and others dimmed",
+      "See the why and the source link",
+      "See a draft ask, all in under 2 seconds"
+    ],
+    "passes": false
+  },
+  {
+    "id": "search-ranked-paths",
+    "description": "When several people can help, paths are ranked with the closer tie first",
+    "steps": [
+      "Search a company two connections share",
+      "See both paths",
+      "See them ranked with a reason for the order"
+    ],
+    "passes": false
+  },
+  {
+    "id": "rank-by-interaction",
+    "description": "Paths through stronger ties rank first: a buyer or frequent commenter beats a one-time liker",
+    "steps": [
+      "Search a company reachable through both a buyer and a one-time liker",
+      "See the buyer's path ranked first",
+      "See the reason mention the interaction"
+    ],
+    "passes": false
+  },
+  {
+    "id": "search-past-employer",
+    "description": "Searching a company someone worked at before finds them and says so",
+    "steps": [
+      "Search a company only in someone's past jobs",
+      "See that person's path",
+      "See 'Worked at <company> before' with the source"
+    ],
+    "passes": false
+  },
+  {
+    "id": "search-plain-question",
+    "description": "A plain question finds the same target as typing the company name",
+    "steps": [
+      "Type 'Who can connect me with someone at RBC?'",
+      "See the same top path as searching 'RBC'"
+    ],
+    "passes": false
+  },
+  {
+    "id": "live-second-hop",
+    "description": "A company with no direct path triggers a live second hop drawn as a dashed 2-hop path",
+    "steps": [
+      "Search a company no connection has worked at",
+      "See progress for the second hop",
+      "See a dashed path through a new person, or Grow your network when none is found"
+    ],
+    "passes": false
+  },
+  {
+    "id": "grow-network",
+    "description": "When a network is too small or no path exists, Grow your network suggests 3 people to engage with first, with drafted comments or emails",
+    "steps": [
+      "Search a target with no path, or open a map with fewer than 10 people",
+      "See Grow your network",
+      "See 3 people one step from the target, each with a link and a drafted comment or email",
+      "See them on the map as people to meet"
+    ],
+    "passes": false
+  },
+  {
+    "id": "graph-cache",
+    "description": "A person researched once is reused from the graph cache instead of paying Autumn again",
+    "steps": [
+      "Map a network",
+      "Map a second network that shares a person with the first",
+      "See that person marked cached",
+      "See no new Autumn credits spent on them"
+    ],
+    "passes": false
+  },
+  {
+    "id": "goal-modes",
+    "description": "Switching between Promote, Partner and Retail changes the target kind and the wording of the ask",
+    "steps": [
+      "Search once with Partner",
+      "Switch to Promote and search a creator",
+      "Switch to Retail and search a local shop",
+      "See the ask wording change with each goal"
+    ],
+    "passes": false
+  },
+  {
+    "id": "draft-actions",
+    "description": "The draft ask can be copied, opened as an email, or the person's profile opened",
+    "steps": [
+      "Get a draft ask",
+      "Click Copy and paste it elsewhere",
+      "Click Open email and see the draft prefilled",
+      "Click Open profile and land on their public profile"
+    ],
+    "passes": false
+  },
+  {
+    "id": "send-ask-email",
+    "description": "Bonus: send the draft by email from the app after a confirm step",
+    "steps": [
+      "Get a draft ask for someone with an email",
+      "Click Send",
+      "Confirm",
+      "See it marked sent"
+    ],
+    "passes": false
+  },
+  {
+    "id": "mcp-find-connection",
+    "description": "An AI assistant calls the find_connection MCP tool and gets the same top path as the web app",
+    "steps": [
+      "Create an MCP key in settings",
+      "Add the MCP server to Claude with the key",
+      "Ask Claude who can connect you with a company",
+      "See the same top path and draft as the web app"
+    ],
+    "passes": false
+  },
+  {
+    "id": "maps-persist",
+    "description": "A saved map is still there after a refresh or a new sign-in",
+    "steps": [
+      "Finish a map",
+      "Refresh the page",
+      "Sign out and back in",
+      "See the same map"
+    ],
+    "passes": false
+  },
+  {
+    "id": "delete-map",
+    "description": "Deleting a map removes it and its people and searches",
+    "steps": [
+      "Open a map",
+      "Click Delete map and confirm",
+      "See it gone from the list"
+    ],
+    "passes": false
+  },
+  {
+    "id": "runs-without-keys",
+    "description": "With no external keys the app starts, shows clear not-connected states, and searches the seeded demo map",
+    "steps": [
+      "Start the app with no keys set",
+      "Sign in via the logged dev link",
+      "See 'Autumn not connected' on Map your network",
+      "Search the seeded demo map and see a path"
+    ],
+    "passes": false
+  },
+  {
+    "id": "demo-maps-ready",
+    "description": "Two maps are ready before judging: Shams's network and one consenting Stan creator",
+    "steps": [
+      "Open Shams's map and find Notion, Shopify and RBC paths",
+      "Open the creator's map and find one Promote, Partner and Retail path"
+    ],
+    "passes": false
+  }
+]
