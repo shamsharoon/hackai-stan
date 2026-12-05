@@ -66,6 +66,8 @@ export function NewMapForm(props: { autumn: ConnectionStatus }) {
   const [linkError, setLinkError] = useState<string | null>(null);
 
   const readAudience = useMutation(trpc.maps.readAudience.mutationOptions());
+  // A second click before the page redraws would start a second paid map.
+  const hasSubmitted = useRef(false);
   const createMap = useMutation(
     trpc.maps.create.mutationOptions({
       onSuccess: (map) => {
@@ -136,10 +138,18 @@ export function NewMapForm(props: { autumn: ConnectionStatus }) {
         if (audience === null && allLinks.length === 0) {
           return;
         }
-        createMap.mutate({
-          links: allLinks,
-          audience: audience?.input ?? null,
-        });
+        if (hasSubmitted.current) {
+          return;
+        }
+        hasSubmitted.current = true;
+        createMap.mutate(
+          { links: allLinks, audience: audience?.input ?? null },
+          {
+            onError: () => {
+              hasSubmitted.current = false;
+            },
+          },
+        );
       }}
     >
       <section className="flex flex-col gap-2">
