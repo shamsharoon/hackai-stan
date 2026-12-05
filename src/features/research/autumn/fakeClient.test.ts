@@ -489,6 +489,34 @@ describe("the fake Autumn client", () => {
     expect(new Set(people.map((person) => person.identityKey)).size).toBe(3);
   });
 
+  it("fails half way, out of credits, for a creator link marked autumn-fails", async () => {
+    const { client, clock } = fakeWithClock();
+    const taskId = await startTask(
+      client,
+      buildMapResearch({
+        links: ["https://github.com/autumn-fails"],
+        audience: [],
+      }),
+    );
+
+    clock.now += TURN_MS * 0.4;
+    expect(await readState(client, taskId)).toMatchObject({
+      state: "working",
+      done: false,
+    });
+
+    clock.now += TURN_MS * 0.2;
+    const failed = await readState(client, taskId);
+    expect(failed).toMatchObject({
+      state: "failed",
+      done: true,
+      errorCode: "out_of_credits",
+    });
+
+    clock.now += TURN_MS;
+    expect(await readState(client, taskId)).toEqual(failed);
+  });
+
   it("returns an error for a task it did not start", async () => {
     const { client } = fakeWithClock();
 

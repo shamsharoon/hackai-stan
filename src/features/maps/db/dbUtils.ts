@@ -100,7 +100,123 @@ function readableBy(userId: string): Prisma.MapWhereInput {
   return { OR: [{ ownerId: userId }, { isDemo: true }] };
 }
 
+export type NewMap = {
+  ownerId: string;
+  name: string;
+  links: string[];
+  audienceFileName: string | null;
+};
+
+// A map's progress numbers, for the screen that watches it being built.
+export type MapProgressRow = {
+  map: MapSummary;
+  // Newest first.
+  newestPeople: { id: string; name: string }[];
+};
+
+const NEWEST_PEOPLE_SHOWN = 5;
+
 export const DB_UTILS = {
+  // A new map starts as MAPPING and has no people yet.
+  async createMap(input: NewMap): Promise<Result<{ id: string }, DBError>> {
+    try {
+      const row = await db.map.create({
+        data: {
+          ownerId: input.ownerId,
+          name: input.name,
+          links: input.links,
+          audienceFileName: input.audienceFileName,
+          status: "MAPPING",
+        },
+        select: { id: true },
+      });
+      return Ok({ id: row.id });
+    } catch (cause) {
+      return Err(new DBError(cause));
+    }
+  },
+
+  // For a map that needed no research. Changes nothing unless it is MAPPING.
+  async markMapReady(mapId: string): Promise<Result<void, DBError>> {
+    try {
+      await db.map.updateMany({
+        where: { id: mapId, status: "MAPPING" },
+        data: { status: "READY" },
+      });
+      return Ok.EMPTY;
+    } catch (cause) {
+      return Err(new DBError(cause));
+    }
+  },
+
+  // Removes the map with its people, runs and searches (the schema cascades).
+  // Only the owner can, and never the demo map.
+  async deleteOwnedMap(
+    mapId: string,
+    ownerId: string,
+  ): Promise<Result<void, DBError | NotFoundError>> {
+    try {
+      const deleted = await db.map.deleteMany({
+        where: { id: mapId, ownerId, isDemo: false },
+      });
+      if (deleted.count === 0) {
+        return Err(new NotFoundError("Map not found."));
+      }
+      return Ok.EMPTY;
+    } catch (cause) {
+      return Err(new DBError(cause));
+    }
+  },
+
+  async getOwnedMapProgress(
+    mapId: string,
+    ownerId: string,
+  ): Promise<Result<MapProgressRow, DBError | NotFoundError>> {
+    try {
+      const row = await db.map.findFirst({
+        where: { id: mapId, ownerId },
+        include: {
+          ...mapSummaryInclude,
+          people: {
+            select: { id: true, name: true },
+            orderBy: { updatedAt: "desc" },
+            take: NEWEST_PEOPLE_SHOWN,
+          },
+        },
+      });
+      if (row === null) {
+        return Err(new NotFoundError("Map not found."));
+      }
+
+      return Ok({ map: toMapSummary(row), newestPeople: row.people });
+    } catch (cause) {
+      return Err(new DBError(cause));
+    }
+  },
+
+  // Everyone on a map, whoever asks. Research uses it to add to saved people.
+  async listPeople(mapId: string): Promise<Result<MapPerson[], DBError>> {
+    try {
+      const rows = await db.person.findMany({
+        where: { mapId },
+        include: { affiliations: { orderBy: { createdAt: "asc" } } },
+        orderBy: { createdAt: "asc" },
+      });
+
+      const people: MapPerson[] = [];
+      for (const row of rows) {
+        const person = toMapPerson(row);
+        if (person.err) {
+          return Err(person.val);
+        }
+        people.push(person.val);
+      }
+      return Ok(people);
+    } catch (cause) {
+      return Err(new DBError(cause));
+    }
+  },
+
   // The viewer's own maps, newest first, then the demo map.
   async listMapsForViewer(
     userId: string,

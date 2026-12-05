@@ -1,55 +1,68 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-import { openDemoMap, readSignInLink, signIn, uniqueEmail } from "./helpers";
+import { signIn, uniqueEmail } from "./helpers";
+import {
+  loadAudienceFile,
+  mapLink,
+  newMember,
+  personNode,
+  startMap,
+  waitForMap,
+} from "./mapping-helpers";
 
-// What a person would recognise the map by: its name and who is on it.
-async function describeMap(page: Page): Promise<string[]> {
-  await expect(page.getByTestId("network-map")).toBeVisible();
-  const name = await page.getByTestId("map-name").textContent();
-  const people = await page
-    .getByTestId("map-node-person")
-    .evaluateAll((nodes) =>
-      nodes.map((node) => node.getAttribute("data-person-id") ?? ""),
-    );
-  return [name ?? "", ...people.sort()];
-}
-
-test("the saved map is the same after a refresh and after signing in again", async ({
+test("a saved map is still there after a refresh and a new sign-in", async ({
   page,
 }) => {
   const email = uniqueEmail("persist");
   await signIn(page, email);
-  const firstLink = await readSignInLink(email);
-  await openDemoMap(page);
-  const mapUrl = page.url();
-
-  const saved = await describeMap(page);
-  expect(saved.length).toBeGreaterThan(10);
+  await page.goto("/maps/new");
+  await loadAudienceFile(page, "my-network.csv", [
+    newMember("Ada Buyer"),
+    newMember("Ben Commenter", { comments: 6 }),
+  ]);
+  const mapId = await startMap(page);
+  await waitForMap(page);
+  await expect(page.getByTestId("map-node-person")).toHaveCount(2);
 
   await page.reload();
-  expect(await describeMap(page)).toEqual(saved);
+  await expect(page.getByTestId("map-name")).toHaveText("my-network.csv");
+  await expect(personNode(page, "Ada Buyer")).toBeVisible();
+  await expect(page.getByTestId("map-node-person")).toHaveCount(2);
 
   await page.goto("/settings");
   await page.getByTestId("sign-out").click();
   await expect(page.getByTestId("signin-email")).toBeVisible();
+  await page.goto(`/maps/${mapId}`);
+  await expect(page).toHaveURL(/\/$/);
 
-  // Signed out, the map is not shown.
-  await page.goto(mapUrl);
-  await expect(page.getByTestId("signin-email")).toBeVisible();
+  await signIn(page, email);
+  await page.goto("/maps/new");
+  await expect(mapLink(page, mapId)).toContainText("my-network.csv");
+  await expect(mapLink(page, mapId)).toContainText("2 people");
 
-  // The same person signs in again, with a new link.
-  await page.getByTestId("signin-email").fill(email);
-  await page.getByTestId("signin-submit").click();
-  await expect(page.getByTestId("signin-sent")).toBeVisible();
-  let secondLink = firstLink;
-  await expect
-    .poll(async () => {
-      secondLink = await readSignInLink(email);
-      return secondLink;
-    })
-    .not.toBe(firstLink);
-  await page.goto(secondLink);
+  await mapLink(page, mapId).click();
+  await expect(page.getByTestId("map-name")).toHaveText("my-network.csv");
+  await expect(
+    personNode(page, "Ada Buyer").getByLabel("Bought"),
+  ).toBeVisible();
+  await expect(
+    personNode(page, "Ben Commenter").getByLabel("Commented"),
+  ).toBeVisible();
+});
 
-  await page.goto(mapUrl);
-  expect(await describeMap(page)).toEqual(saved);
+test("another user cannot open or see the map", async ({ page, browser }) => {
+  await signIn(page, uniqueEmail("persist-owner"));
+  await page.goto("/maps/new");
+  await loadAudienceFile(page, "private-network.csv", [newMember("Ada Buyer")]);
+  const mapId = await startMap(page);
+
+  const otherContext = await browser.newContext();
+  const otherPage = await otherContext.newPage();
+  await signIn(otherPage, uniqueEmail("persist-other"));
+  await otherPage.goto("/maps/new");
+  await expect(otherPage.getByTestId("map-list")).toBeVisible();
+  await expect(mapLink(otherPage, mapId)).toHaveCount(0);
+  const response = await otherPage.goto(`/maps/${mapId}`);
+  expect(response?.status()).toBe(404);
+  await otherContext.close();
 });
