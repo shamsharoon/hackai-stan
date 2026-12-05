@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { SectionLabel } from "@/components/section-label";
 import { Spinner } from "@/components/ui/spinner";
@@ -12,8 +12,15 @@ import type { MapProgress as Progress } from "@/features/research/types";
 const ROW_CLASS =
   "border-border flex min-h-9 items-center justify-between gap-4 border-b text-sm last:border-b-0";
 
-// What Autumn is doing right now, in a few words. Autumn's own message is
-// often one word ("researching") or empty, so there is always a fallback.
+// Real Autumn only says which stage it is in while it works, in one word.
+const STAGE_LINES: Record<string, string> = {
+  queued: "Waiting to start",
+  planning: "Planning the search",
+  researching: "Reading public sources",
+};
+const DEFAULT_LINE = "Searching public sources";
+
+// What Autumn is doing right now, in a few words.
 function describeActivity(progress: Progress | undefined): string {
   if (progress === undefined) {
     return "Starting";
@@ -23,19 +30,48 @@ function describeActivity(progress: Progress | undefined): string {
   }
 
   const running = progress.runs.find((run) => run.status === "RUNNING");
-  const message = running?.message ?? null;
-  if (message === null || message === "") {
-    return "Searching public sources";
+  const message = running?.message?.trim() ?? "";
+  if (message === "") {
+    return DEFAULT_LINE;
+  }
+  if (!message.includes(" ")) {
+    return STAGE_LINES[message.toLowerCase()] ?? DEFAULT_LINE;
   }
   return message.charAt(0).toUpperCase() + message.slice(1);
 }
 
-function Stat(props: { label: string; value: number; testId: string }) {
+// "1:05" since the map was started. Autumn's numbers can stand still for a
+// while, and the clock shows the screen is alive.
+function useElapsed(since: Date): string {
+  // Null until the first tick, so the server and the browser render the same.
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNow(Date.now());
+    }, 1_000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, []);
+
+  if (now === null) {
+    return "";
+  }
+  const seconds = Math.max(0, Math.floor((now - since.getTime()) / 1000));
+  const rest = String(seconds % 60).padStart(2, "0");
+  return `${String(Math.floor(seconds / 60))}:${rest}`;
+}
+
+function formatCount(value: number): string {
+  return Math.round(value).toLocaleString("en-US");
+}
+
+function Stat(props: { label: string; value: string; testId: string }) {
   return (
     <div className={ROW_CLASS}>
       <dt className="text-muted-foreground">{props.label}</dt>
       <dd data-testid={props.testId} className="font-medium tabular-nums">
-        {Math.round(props.value).toLocaleString("en-US")}
+        {props.value}
       </dd>
     </div>
   );
@@ -56,6 +92,7 @@ export function MapProgress(props: { map: MapSummary }) {
     }
   }, [status, router]);
 
+  const elapsed = useElapsed(props.map.createdAt);
   const research = progress?.runs.find((run) => run.kind === "MAP_RESEARCH");
   const newestPeople = progress?.newestPeople ?? [];
 
@@ -63,7 +100,6 @@ export function MapProgress(props: { map: MapSummary }) {
     <section
       data-testid="map-progress"
       data-status={status}
-      aria-live="polite"
       className="flex w-full max-w-md flex-col gap-3"
     >
       <SectionLabel>Mapping</SectionLabel>
@@ -74,6 +110,7 @@ export function MapProgress(props: { map: MapSummary }) {
         </p>
         <p
           data-testid="progress-message"
+          aria-live="polite"
           className="text-muted-foreground truncate text-[13px]"
         >
           {describeActivity(progress)}
@@ -83,19 +120,20 @@ export function MapProgress(props: { map: MapSummary }) {
       <dl className="flex flex-col">
         <Stat
           label="On the map"
-          value={progress?.peopleCount ?? props.map.peopleCount}
+          value={formatCount(progress?.peopleCount ?? props.map.peopleCount)}
           testId="progress-people"
         />
         <Stat
           label="Researched so far"
-          value={research?.rowsSaved ?? 0}
+          value={formatCount(research?.rowsSaved ?? 0)}
           testId="progress-researched"
         />
         <Stat
           label="Credits used"
-          value={progress?.creditsUsed ?? props.map.creditsUsed}
+          value={formatCount(progress?.creditsUsed ?? props.map.creditsUsed)}
           testId="progress-credits"
         />
+        <Stat label="Time" value={elapsed} testId="progress-time" />
       </dl>
 
       {newestPeople.length > 0 ? (
