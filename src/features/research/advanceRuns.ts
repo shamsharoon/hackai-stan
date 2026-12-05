@@ -24,14 +24,17 @@ import { rememberResearch } from "@/features/research/cache";
 import { DB_UTILS as RESEARCH_DB } from "@/features/research/db/dbUtils";
 import { saveGrowPeople } from "@/features/research/saveGrow";
 import { saveSecondHopPeople } from "@/features/research/saveSecondHop";
-import type { ResearchRun, RunKind } from "@/features/research/types";
+import {
+  NEVER_STARTED_REASON,
+  type ResearchRun,
+  type RunKind,
+} from "@/features/research/types";
 import type { DBError } from "@/server/errors";
 
 type AdvanceError = DBError | AutumnFailure;
 
 const START_LEASE_MS = 2 * 60_000;
 const MAX_MESSAGE_LENGTH = 140;
-const NEVER_STARTED_REASON = "Mapping did not start. Try again.";
 const CANNOT_START_REASON = "This step could not be started.";
 const TOOK_TOO_LONG_REASON =
   "Autumn took too long, so the research was stopped.";
@@ -268,7 +271,8 @@ async function startOwedRun(
     if (run.updatedAt >= staleBefore) {
       return Ok.EMPTY;
     }
-    return failRun(run, step, CANNOT_START_REASON, 0);
+    const reason = step.settlesMap ? NEVER_STARTED_REASON : CANNOT_START_REASON;
+    return failRun(run, step, reason, 0);
   }
 
   const source = findSource(run.kind, runs);

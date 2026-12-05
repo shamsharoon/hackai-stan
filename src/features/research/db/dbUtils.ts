@@ -31,6 +31,13 @@ export type RunFinish = {
   followUpKind: RunKind | null;
 };
 
+export type NewMap = {
+  ownerId: string;
+  name: string;
+  links: string[];
+  audienceFileName: string | null;
+};
+
 type Transaction = Prisma.TransactionClient;
 
 async function sumMapCredits(tx: Transaction, mapId: string): Promise<void> {
@@ -67,14 +74,41 @@ function cachedPersonId(strongestKey: string): string {
 }
 
 export const DB_UTILS = {
-  async createRun(input: {
-    mapId: string;
-    kind: RunKind;
-    autumnTaskId: string;
-  }): Promise<Result<ResearchRun, DBError>> {
+  async claimMapStart(
+    input: NewMap,
+  ): Promise<
+    Result<{ mapId: string; runId: string; created: boolean }, DBError>
+  > {
     try {
-      const run = await db.researchRun.create({ data: input });
-      return Ok(run);
+      const claim = await db.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${input.ownerId}))`;
+
+        const stillMapping = await tx.researchRun.findFirst({
+          where: {
+            status: "RUNNING",
+            map: { ownerId: input.ownerId, status: "MAPPING" },
+          },
+          orderBy: { createdAt: "desc" },
+          select: { id: true, mapId: true },
+        });
+        if (stillMapping !== null) {
+          return {
+            mapId: stillMapping.mapId,
+            runId: stillMapping.id,
+            created: false,
+          };
+        }
+
+        const run = await tx.researchRun.create({
+          data: {
+            kind: "MAP_RESEARCH",
+            map: { create: { ...input, status: "MAPPING" } },
+          },
+          select: { id: true, mapId: true },
+        });
+        return { mapId: run.mapId, runId: run.id, created: true };
+      });
+      return Ok(claim);
     } catch (cause) {
       return Err(new DBError(cause));
     }

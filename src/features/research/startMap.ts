@@ -15,7 +15,8 @@ import {
   findCachedResearch,
 } from "@/features/research/cache";
 import { DB_UTILS as RESEARCH_DB } from "@/features/research/db/dbUtils";
-import { InputError, type DBError } from "@/server/errors";
+import { NEVER_STARTED_REASON } from "@/features/research/types";
+import { DBError, InputError } from "@/server/errors";
 
 export type StartMapInput = {
   ownerId: string;
@@ -60,16 +61,19 @@ export async function startMap(
     return Err(cached.val);
   }
 
-  const map = await MAPS_DB.createMap({
+  const claimed = await RESEARCH_DB.claimMapStart({
     ownerId: input.ownerId,
     name: nameMap(input.links, input.audience?.name ?? null),
     links: input.links,
     audienceFileName: input.audience?.name ?? null,
   });
-  if (map.err) {
-    return Err(map.val);
+  if (claimed.err) {
+    return Err(claimed.val);
   }
-  const mapId = map.val.id;
+  const { mapId, runId } = claimed.val;
+  if (!claimed.val.created) {
+    return Ok({ mapId });
+  }
 
   const toResearch: AudienceMember[] = [];
   for (const [index, member] of members.entries()) {
@@ -89,6 +93,10 @@ export async function startMap(
   }
 
   if (toResearch.length === 0 && input.links.length === 0) {
+    const cleared = await RESEARCH_DB.removeUnstartedRun(runId);
+    if (cleared.err) {
+      return Err(cleared.val);
+    }
     const ready = await MAPS_DB.markMapReady(mapId);
     if (ready.err) {
       return Err(ready.val);
@@ -107,15 +115,15 @@ export async function startMap(
     return Err(started.val);
   }
 
-  const run = await RESEARCH_DB.createRun({
-    mapId,
-    kind: "MAP_RESEARCH",
-    autumnTaskId: started.val.taskId,
-  });
-  if (run.err) {
+  const recorded = await RESEARCH_DB.setRunTask(runId, started.val.taskId);
+  if (recorded.err) {
     await autumn.stopTask(started.val.taskId);
     await MAPS_DB.deleteOwnedMap(mapId, input.ownerId);
-    return Err(run.val);
+    return Err(recorded.val);
+  }
+  if (!recorded.val) {
+    await autumn.stopTask(started.val.taskId);
+    return Err(new DBError(null, NEVER_STARTED_REASON));
   }
 
   return Ok({ mapId });

@@ -1,5 +1,7 @@
 import type { MapStatus } from "@/features/maps/types";
 
+export const NEVER_STARTED_REASON = "Mapping did not start. Try again.";
+
 export type RunKind = "MAP_RESEARCH" | "PAST_JOBS" | "SECOND_HOP" | "GROW";
 export type RunStatus = "RUNNING" | "DONE" | "FAILED";
 

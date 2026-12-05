@@ -504,28 +504,26 @@ describe("resuming after a crash", () => {
     expect(map.map.creditsUsed).toBe(16);
   });
 
-  it("fails a map whose start never reached Autumn, instead of waiting forever", async () => {
+  it("fails a map left with no research run, instead of waiting forever", async () => {
     const autumn = fakeAutumn();
     const ownerId = newOwner();
-    const map = await MAPS_DB.createMap({
+    const claimed = await RESEARCH_DB.claimMapStart({
       ownerId,
       name: "Stalled",
       links: LINKS,
       audienceFileName: null,
     });
-    if (map.err) {
-      throw map.val;
+    if (claimed.err) {
+      throw claimed.val;
     }
+    const { mapId, runId } = claimed.val;
+    await RESEARCH_DB.removeUnstartedRun(runId);
 
-    await advance(map.val.id, autumn.client);
-    expect((await readMap(map.val.id, ownerId)).map.status).toBe("MAPPING");
+    await advance(mapId, autumn.client);
+    expect((await readMap(mapId, ownerId)).map.status).toBe("MAPPING");
 
-    await advance(
-      map.val.id,
-      autumn.client,
-      new Date(Date.now() + LEASE_PASSED_MS),
-    );
-    const stalled = await readMap(map.val.id, ownerId);
+    await advance(mapId, autumn.client, new Date(Date.now() + LEASE_PASSED_MS));
+    const stalled = await readMap(mapId, ownerId);
     expect(stalled.map.status).toBe("FAILED");
     expect(stalled.map.failureReason).not.toBeNull();
     expect(autumn.sent.tasks).toBe(0);

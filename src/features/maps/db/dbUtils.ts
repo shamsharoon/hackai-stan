@@ -98,13 +98,6 @@ function readableBy(userId: string): Prisma.MapWhereInput {
   return { OR: [{ ownerId: userId }, { isDemo: true }] };
 }
 
-export type NewMap = {
-  ownerId: string;
-  name: string;
-  links: string[];
-  audienceFileName: string | null;
-};
-
 export type MapProgressRow = {
   map: MapSummary;
   newestPeople: { id: string; name: string }[];
@@ -113,24 +106,6 @@ export type MapProgressRow = {
 const NEWEST_PEOPLE_SHOWN = 5;
 
 export const DB_UTILS = {
-  async createMap(input: NewMap): Promise<Result<{ id: string }, DBError>> {
-    try {
-      const row = await db.map.create({
-        data: {
-          ownerId: input.ownerId,
-          name: input.name,
-          links: input.links,
-          audienceFileName: input.audienceFileName,
-          status: "MAPPING",
-        },
-        select: { id: true },
-      });
-      return Ok({ id: row.id });
-    } catch (cause) {
-      return Err(new DBError(cause));
-    }
-  },
-
   async markMapReady(mapId: string): Promise<Result<void, DBError>> {
     try {
       await db.map.updateMany({
