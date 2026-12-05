@@ -337,6 +337,25 @@ describe("layoutNetworkMap", () => {
     expect(layout.people[0]?.how).toBe("Collabed on CutOS");
   });
 
+  test("says what to do first for someone to meet who has no tie yet", () => {
+    const layout = layoutNetworkMap(
+      [
+        person("maya", [], {
+          kind: "TO_MEET",
+          suggestion: {
+            action: "Comment on Maya's last 2 posts",
+            url: null,
+            draftKind: "comment",
+            draft: "Loved this.",
+          },
+        }),
+      ],
+      null,
+    );
+
+    expect(layout.people[0]?.how).toBe("Comment on Maya's last 2 posts");
+  });
+
   test("puts people to meet in their own group below everyone you know", () => {
     const mixed = [
       person("maya", [], { kind: "TO_MEET" }),
