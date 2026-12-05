@@ -26,9 +26,11 @@ export function scrollPathIntoView(pane: HTMLElement, personId: string): void {
     bottom = Math.max(bottom, box.bottom);
   }
 
+  // On a short window the bottom of the scroll area is below the fold, so
+  // only the part of it that is on screen counts.
   const paneBox = pane.getBoundingClientRect();
   const viewTop = paneBox.top + HEADING_ROOM;
-  const viewBottom = paneBox.bottom - EDGE_ROOM;
+  const viewBottom = Math.min(paneBox.bottom, window.innerHeight) - EDGE_ROOM;
 
   let shift: number;
   if (bottom - top <= viewBottom - viewTop) {

@@ -264,6 +264,7 @@ export function MapWorkbench(props: {
   return (
     <div
       data-testid="map-workbench"
+      data-search-id={searchId ?? ""}
       className="flex min-h-0 flex-1 flex-col gap-5"
     >
       {isMapping ? null : (
@@ -292,7 +293,7 @@ export function MapWorkbench(props: {
           scroll on their own, so the search, the lit path and the ask share
           one view. The panes are taken out of the flow there so the tall map
           cannot stretch the page. Narrower, they stack and the page scrolls. */}
-      <div className="relative xl:min-h-[540px] xl:flex-1">
+      <div className="relative xl:min-h-[22.5rem] xl:flex-1">
         <div
           className={cn(
             "flex flex-col gap-8 xl:absolute xl:inset-0 xl:grid xl:grid-rows-[minmax(0,1fr)] xl:gap-0",
