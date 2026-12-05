@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
 
 import { AppShell } from "@/components/shell/AppShell";
-import { requireViewer } from "@/features/auth/session";
+import { requireViewer } from "@/features/auth/viewer";
 import { NetworkMap } from "@/features/map-view/NetworkMap";
 import { DB_UTILS } from "@/features/maps/db/dbUtils";
 
+// Thin on purpose. The search worker turns this into the workbench: the map
+// stays dominant and a results panel sits beside it.
 export default async function MapPage(props: {
   params: Promise<{ id: string }>;
 }) {
@@ -32,7 +34,7 @@ export default async function MapPage(props: {
         <p
           data-testid="map-status"
           data-status={map.status}
-          className="tabular text-[13px] text-muted-foreground"
+          className="text-muted-foreground text-[13px] tabular-nums"
         >
           {map.status.toLowerCase()} · {people.length} people
         </p>

@@ -1,10 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import type { AutumnStatus } from "@/features/research/autumn/client";
+import type { ConnectionStatus } from "@/config/connections";
 
 // Slot for the mapping form: audience file, public links and "Map my network".
-// This stub only renders the disabled state.
-export function NewMapForm(props: { autumn: AutumnStatus }) {
+// This stub only renders the disabled state. The mapping worker fills it in.
+export function NewMapForm(props: { autumn: ConnectionStatus }) {
   return (
     <form
       data-testid="new-map-form"

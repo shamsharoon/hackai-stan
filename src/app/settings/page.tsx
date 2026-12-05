@@ -3,21 +3,17 @@ import type { Metadata } from "next";
 import { SectionLabel } from "@/components/section-label";
 import { SettingsRow } from "@/components/settings-row";
 import { AppShell } from "@/components/shell/AppShell";
-import { claudeStatus } from "@/features/ai/status";
-import { SignOutButton } from "@/features/auth/components/SignOutButton/SignOutButton";
-import { requireViewer } from "@/features/auth/session";
-import { emailStatus } from "@/features/email/sendEmail";
-import { autumnStatus } from "@/features/research/autumn/client";
+import {
+  autumnStatus,
+  CONNECTION_LABELS,
+  modelStatus,
+  supabaseStatus,
+  type ConnectionStatus,
+} from "@/config/connections";
+import { SignOutButton } from "@/features/auth/components/SignOutButton";
+import { requireViewer } from "@/features/auth/viewer";
 
 export const metadata: Metadata = { title: "Settings" };
-
-type ConnectionStatus = "connected" | "fake" | "not_connected";
-
-const STATUS_LABELS: Record<ConnectionStatus, string> = {
-  connected: "connected",
-  fake: "test mode",
-  not_connected: "not connected",
-};
 
 function ConnectionRow(props: {
   id: string;
@@ -32,11 +28,11 @@ function ConnectionRow(props: {
         data-status={props.status}
         className={
           props.status === "not_connected"
-            ? "text-[13px] text-muted-foreground"
+            ? "text-muted-foreground text-[13px]"
             : "text-[13px] font-medium"
         }
       >
-        {STATUS_LABELS[props.status]}
+        {CONNECTION_LABELS[props.status]}
       </span>
     </SettingsRow>
   );
@@ -59,30 +55,32 @@ export default async function SettingsPage() {
             status={autumnStatus()}
           />
           <ConnectionRow
-            id="claude"
-            label="Claude"
+            id="model"
+            label="OpenRouter"
             description="Reads questions and writes the ask"
-            status={claudeStatus()}
+            status={modelStatus()}
           />
           <ConnectionRow
-            id="resend"
-            label="Resend"
-            description="Sends email"
-            status={emailStatus()}
+            id="supabase"
+            label="Supabase"
+            description="Sign-in and storage"
+            status={supabaseStatus()}
           />
         </div>
       </section>
 
       <section className="flex flex-col gap-2">
         <SectionLabel>MCP keys</SectionLabel>
-        <div data-testid="mcp-keys" className="text-[13px] text-muted-foreground">
+        <p data-testid="mcp-keys" className="text-muted-foreground text-[13px]">
           No keys yet.
-        </div>
+        </p>
       </section>
 
       <section className="flex flex-col gap-2">
         <SectionLabel>Account</SectionLabel>
-        <SettingsRow label={<span data-testid="viewer-email">{viewer.email}</span>}>
+        <SettingsRow
+          label={<span data-testid="viewer-email">{viewer.email}</span>}
+        >
           <SignOutButton />
         </SettingsRow>
       </section>
