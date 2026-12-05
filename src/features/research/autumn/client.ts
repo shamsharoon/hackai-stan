@@ -4,6 +4,7 @@ import { env } from "@/env";
 import { NotConnectedError } from "@/server/errors";
 
 import type { AutumnFailure } from "./errors";
+import { createFakeAutumnClient } from "./fakeClient";
 import { createHttpAutumnClient } from "./httpClient";
 
 export {
@@ -114,7 +115,10 @@ export function autumnStatus(): AutumnStatus {
 }
 
 export function getAutumnClient(): Result<AutumnClient, NotConnectedError> {
-  if (env.AUTUMN_FAKE !== "1" && env.AUTUMN_API_KEY !== undefined) {
+  if (env.AUTUMN_FAKE === "1") {
+    return Ok(createFakeAutumnClient());
+  }
+  if (env.AUTUMN_API_KEY !== undefined) {
     return Ok(createHttpAutumnClient({ apiKey: env.AUTUMN_API_KEY }));
   }
   return Err(new NotConnectedError("autumn"));
