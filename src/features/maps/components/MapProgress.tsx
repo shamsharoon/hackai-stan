@@ -12,7 +12,6 @@ import type { MapProgress as Progress } from "@/features/research/types";
 const ROW_CLASS =
   "border-border flex min-h-9 items-center justify-between gap-4 border-b text-sm last:border-b-0";
 
-// Real Autumn only says which stage it is in while it works, in one word.
 const STAGE_LINES: Record<string, string> = {
   queued: "Waiting to start",
   planning: "Planning the search",
@@ -20,7 +19,6 @@ const STAGE_LINES: Record<string, string> = {
 };
 const DEFAULT_LINE = "Searching public sources";
 
-// What Autumn is doing right now, in a few words.
 function describeActivity(progress: Progress | undefined): string {
   if (progress === undefined) {
     return "Starting";
@@ -40,8 +38,6 @@ function describeActivity(progress: Progress | undefined): string {
   return message.charAt(0).toUpperCase() + message.slice(1);
 }
 
-// "1:05" since the map was started. Autumn's numbers can stand still for a
-// while, and the clock shows the screen is alive.
 function useElapsed(since: Date): string {
   // Null until the first tick, so the server and the browser render the same.
   const [now, setNow] = useState<number | null>(null);
@@ -77,9 +73,6 @@ function Stat(props: { label: string; value: string; testId: string }) {
   );
 }
 
-// Live progress while a map is being researched. The map page shows this in
-// place of the search panel while map.status is MAPPING. When the map turns
-// READY it refreshes the page, so the map and search appear.
 export function MapProgress(props: { map: MapSummary }) {
   const router = useRouter();
   const query = useMapProgress(props.map.id);

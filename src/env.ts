@@ -3,7 +3,6 @@ import { z } from "zod";
 
 const isProduction = process.env.NODE_ENV === "production";
 
-// Fakes stand in for paid services in browser tests. They must never reach production.
 const testOnlySwitch = z
   .literal("1")
   .optional()
@@ -23,7 +22,6 @@ export const env = createEnv({
     SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
     APP_URL: z.url().optional(),
     AUTUMN_FAKE: testOnlySwitch,
-    // Lets two dev servers run from one checkout during browser tests.
     NEXT_DIST_DIR: z.string().optional(),
   },
   client: {

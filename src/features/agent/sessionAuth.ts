@@ -9,11 +9,6 @@ import type { Viewer } from "@/features/auth/types";
 
 const SUPABASE_AUTHENTICATOR = "supabase";
 
-// Who may call the agent: a browser that sends the signed-in user's Supabase
-// access token as a bearer token. The agent runs as its own service, and on
-// Vercel its routes skip src/proxy.ts, so it cannot refresh the app's session
-// cookies. A bearer token needs no refresh here: the browser client keeps it
-// fresh and this function only checks it.
 export const supabaseSessionAuth: AuthFn<Request> = async (request) => {
   const token = extractBearerToken(request.headers.get("authorization"));
   if (token === null) {
@@ -26,7 +21,6 @@ export const supabaseSessionAuth: AuthFn<Request> = async (request) => {
     { auth: { persistSession: false, autoRefreshToken: false } },
   );
 
-  // getClaims checks the token's signature and expiry.
   const { data, error } = await supabase.auth.getClaims(token);
   if (error !== null || data === null) {
     return null;
@@ -46,8 +40,6 @@ export const supabaseSessionAuth: AuthFn<Request> = async (request) => {
   };
 };
 
-// The app's viewer for the caller of the current turn, or null when the caller
-// did not come through supabaseSessionAuth.
 export function viewerFromCaller(
   caller: SessionAuthContext | null,
 ): Viewer | null {

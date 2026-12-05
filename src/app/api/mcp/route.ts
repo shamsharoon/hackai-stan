@@ -9,14 +9,12 @@ import {
 import { verifyKey } from "@/features/mcp/keys";
 import { UnauthorizedError } from "@/server/errors";
 
-// What verifyToken below puts on the request for the tool to read.
 const keyOwnerSchema = z.object({ userId: z.string() });
 
 function toolError(message: string) {
   return { isError: true, content: [{ type: "text" as const, text: message }] };
 }
 
-// Stateless Streamable HTTP: every request carries the key and stands alone.
 const mcpHandler = createMcpHandler(
   (server) => {
     server.registerTool(
@@ -75,7 +73,6 @@ async function verifyToken(_request: Request, bearerToken?: string) {
   };
 }
 
-// `required` turns a missing, unknown or revoked key into a 401.
 const handler = withMcpAuth(mcpHandler, verifyToken, { required: true });
 
 export { handler as GET, handler as POST, handler as DELETE };

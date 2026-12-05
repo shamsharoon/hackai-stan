@@ -1,11 +1,7 @@
-/* How the network map's lines and states look: idle, hovered, on a path, dimmed.
-   Sizes, spacing and type are Tailwind classes in NetworkMap.tsx. */
-
 .nm {
   container-type: inline-size;
 }
 
-/* Sources, people and entities, with a gutter for the lines between each pair. */
 .nm-cols {
   display: grid;
   grid-template-columns:
@@ -30,7 +26,6 @@
   overflow: visible;
 }
 
-/* Lines. The gutters stretch sideways, so strokes and dashes keep their size. */
 .nm-edge {
   fill: none;
   stroke: color-mix(in srgb, var(--foreground) 30%, transparent);
@@ -76,7 +71,6 @@
   stroke-linecap: butt;
 }
 
-/* Nodes */
 .nm-node {
   transition: opacity 160ms ease;
 }
@@ -89,7 +83,6 @@
     color 160ms ease;
 }
 
-/* Someone you do not know yet: a second hop, or a person to meet. */
 .nm-avatar[data-outlined="true"] {
   background: transparent;
   outline: 1px dashed color-mix(in srgb, var(--foreground) 40%, transparent);
@@ -128,8 +121,6 @@
   color: var(--brand-foreground);
 }
 
-/* A search lit a path: everything off it steps back. Hovering brings a
-   dimmed node or line part of the way forward again. */
 .nm[data-highlighted="true"] .nm-node[data-lit="false"] {
   opacity: 0.28;
 }

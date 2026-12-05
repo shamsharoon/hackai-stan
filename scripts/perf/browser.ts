@@ -7,9 +7,6 @@ import type {
 } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
-// What the perf run does in a real browser: sign in, load pages cold, and time
-// a search from the Enter key to the result being painted.
-
 declare global {
   interface Window {
     perfHydratedAt?: number;
@@ -29,8 +26,6 @@ export type SignedIn = {
   cookies: Cookie[];
 };
 
-// Signs in without the sign-in form: a production build emails the link, so
-// the run makes its own link with the admin API and opens it.
 export async function signInAs(input: {
   browser: Browser;
   baseURL: string;
@@ -82,21 +77,16 @@ export function cookieHeader(cookies: Cookie[]): string {
 }
 
 export type PageLoad = {
-  // Milliseconds from the start of the navigation.
   ttfb: number;
   firstPaint: number;
   largestPaint: number;
-  // When React has attached to the marker element, so the page answers input.
   interactive: number;
   jsWireBytes: number;
   jsBytes: number;
   scripts: number;
-  // Requests that reach server code, not a static file.
   serverRequests: string[];
 };
 
-// Loads a page in a new browser profile, so nothing is cached. `marker` is the
-// test id of an element that only works once React has attached to it.
 export async function loadPageCold(input: {
   browser: Browser;
   baseURL: string;
@@ -204,16 +194,12 @@ export async function loadPageCold(input: {
 }
 
 export type TimedSearch = {
-  // From the Enter key to the lit path and the ask being in the page.
   inPageMs: number;
-  // The same, plus the two frames it takes for that to be painted.
   paintedMs: number;
-  // The people on the path cards, top card first.
   names: string[];
   litPeople: number;
 };
 
-// Types a query on an open map page and presses Enter.
 export async function timeSearch(
   page: Page,
   query: string,
@@ -287,10 +273,6 @@ export async function timeSearch(
   };
 }
 
-// Clicks a link that moves to another page inside the app, and times from the
-// click to the next page's content being in the page. `appears` is a test id
-// that only the next page has. The painted time is not returned: it lands on
-// a frame boundary, which hides differences smaller than 17 ms.
 export async function timeClick(
   page: Page,
   link: Locator,

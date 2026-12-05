@@ -11,9 +11,6 @@ import {
 } from "./mapping-helpers";
 import { pathCards, searchFor } from "./search-helpers";
 
-// On the fake Autumn, a creator link maps 15 collaborators, Kaibo H. among
-// them. A second hop into "Figma" finds Lee R. through Kaibo H., and a target
-// with "nowhere" in it finds no one. One turn takes about 6 seconds.
 const LINK = "https://github.com/example-creator";
 const RUN_TIMEOUT = 40_000;
 
@@ -22,8 +19,6 @@ async function mapOwnNetwork(page: Page): Promise<void> {
   await addLink(page, LINK);
   await startMap(page);
   await waitForMap(page);
-  // The page reads itself again when past jobs land. Wait that out, so the
-  // checks below only pass if these features refresh the map themselves.
   await waitForPastJobs(page);
   await expect(page.getByTestId("map-node-person")).toHaveCount(15);
 }
@@ -43,8 +38,6 @@ test("a company no connection has worked at gets a live second hop, drawn as a d
 
   await searchFor(page, "Figma");
 
-  // Progress: who is being asked about and why, what Autumn is doing, the
-  // clock and the credits.
   const hop = page.getByTestId("second-hop");
   await expect(hop).toHaveAttribute("data-state", "running");
   await expect(page.getByTestId("no-path")).toContainText("Figma");
@@ -59,7 +52,6 @@ test("a company no connection has worked at gets a live second hop, drawn as a d
     .poll(() => readNumber(page.getByTestId("run-credits")))
     .toBeGreaterThan(0);
 
-  // Then the ordinary ranked result, through the new person.
   await expect(page.getByTestId("search-result")).toHaveAttribute(
     "data-outcome",
     "second_hop",
@@ -75,12 +67,10 @@ test("a company no connection has worked at gets a live second hop, drawn as a d
     /^https:\/\//,
   );
 
-  // The ask goes to the person the creator knows.
   await expect(page.getByTestId("ask-to")).toHaveText("Kaibo H.");
   await expect(page.getByTestId("ask-body")).toHaveValue(/Hi Kaibo/);
   await expect(page.getByTestId("ask-body")).toHaveValue(/Lee R\./);
 
-  // The map shows the new person without a reload, on a dashed lit path.
   const lee = personNode(page, "Lee R.");
   await expect(lee).toHaveAttribute("data-lit", "true");
   await expect(lee).toHaveAttribute("data-dashed", "true");
@@ -117,7 +107,6 @@ test("a second hop that finds no one says what it cost and hands off to Grow you
   });
   await expect(pathCards(page)).toHaveCount(0);
 
-  // Searching the same target again reads the first run. Nothing is paid twice.
   const creditsAfter = await readMapCredits(page);
   await page.reload();
   await expect(page.getByTestId("second-hop")).toHaveAttribute(
@@ -135,7 +124,6 @@ test("when the Grow research cannot start, the panel still suggests from the map
   await signIn(page, uniqueEmail("hop-no-grow"));
   await mapOwnNetwork(page);
   const creditsBefore = await readMapCredits(page);
-  // The request never reaches the server, as when the connection drops.
   await page.route(/\/api\/trpc\/[^?]*grow\.start/, (route) => route.abort());
 
   await searchFor(page, "Nowhere Studio");
@@ -155,7 +143,6 @@ test("when the Grow research cannot start, the panel still suggests from the map
     "who they know at Nowhere Studio",
   );
 
-  // The empty hop still cost credits, and the map's total shows them.
   await expect.poll(() => readMapCredits(page)).toBe(creditsBefore + 2);
 });
 

@@ -11,8 +11,6 @@ function toHighlightPath(path: Path): HighlightPath {
   return { personIds, entityKey: path.entityKey, dashed: path.hop === 2 };
 }
 
-// What the map lights for a search. The path in focus goes first, because the
-// map draws its first path strongest. The rest keep their rank order.
 export function toHighlight(
   paths: Path[],
   activePersonId: string | null,

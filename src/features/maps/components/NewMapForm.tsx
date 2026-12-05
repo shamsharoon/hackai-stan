@@ -52,8 +52,6 @@ function describeCost(peopleCount: number): string {
   return `Up to ${plural(peopleCount, "person", "people")}, about ${credits.toLocaleString("en-US")} credits, a few minutes.`;
 }
 
-// Map your network: load the Stan audience, paste public links, or both, then
-// start the map. Either one alone is enough.
 export function NewMapForm(props: { autumn: ConnectionStatus }) {
   const router = useRouter();
   const trpc = useTRPC();
@@ -66,7 +64,6 @@ export function NewMapForm(props: { autumn: ConnectionStatus }) {
   const [linkError, setLinkError] = useState<string | null>(null);
 
   const readAudience = useMutation(trpc.maps.readAudience.mutationOptions());
-  // A second click before the page redraws would start a second paid map.
   const hasSubmitted = useRef(false);
   const createMap = useMutation(
     trpc.maps.create.mutationOptions({
@@ -102,8 +99,6 @@ export function NewMapForm(props: { autumn: ConnectionStatus }) {
     loadAudience({ kind: "file", name: file.name, text: await file.text() });
   }
 
-  // Moves every link in the text into the list. What is not a link stays in
-  // the box, with a note, so it can be fixed.
   function addLinks(text: string): string[] {
     const read = readLinks(text);
     const next = [...links];

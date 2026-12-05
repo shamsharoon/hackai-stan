@@ -11,10 +11,6 @@ import {
 import "./demo.css";
 import "./network-graph.css";
 
-// Autumn's real result drawn as a graph, ported from the team slides: where it
-// looked, who it found, and where they work now and worked before. Sources it
-// found nothing in for this person stay dim and say who they are for.
-
 type Source = { name: string; channel?: Channel; note: string };
 
 const SOURCES: Source[] = [
@@ -36,8 +32,6 @@ const SOURCE_W = 200;
 const SOURCE_TOP = 72;
 const SOURCE_GAP = 50;
 
-// Desktop has three columns joined by lines. A phone keeps the people and the
-// companies as columns and lists the sources in a strip above them.
 type GraphShape = {
   width: number;
   height: number;
@@ -77,7 +71,6 @@ const COMPACT_SHAPE: GraphShape = {
   avatar: 20,
 };
 
-// Devpost-only first, then people found in both, then GitHub-only, so the lines barely cross.
 function orderPeople(): Connection[] {
   const devpostOnly: Connection[] = [];
   const both: Connection[] = [];
@@ -113,7 +106,6 @@ function addCompany(
   company[when] += 1;
 }
 
-// Where people work now come first, then places they worked before.
 function listCompanies(): Company[] {
   const companies: Company[] = [];
   for (const person of PEOPLE) {
@@ -197,7 +189,6 @@ async function script(act: Act<State>) {
 type Point = { x: number; y: number };
 type LineKind = "source" | "now" | "before";
 
-// A soft S from one column to the next. Solid lines draw on, dashed ones fade in.
 function GraphLine({
   from,
   to,
@@ -253,7 +244,6 @@ function SourceColumn({ shown }: { shown: number }) {
   );
 }
 
-// The phone's sources: the three Autumn found people in, then the rest in one line.
 function SourceStrip({ shown }: { shown: number }) {
   return (
     <div className="wpg-strip">
@@ -324,8 +314,6 @@ function CompanyRows({ shape, shown }: { shape: GraphShape; shown: number }) {
   );
 }
 
-// One SVG for every line, with no masks. Dozens of separate masked SVGs ran
-// phones out of memory on the slides (the Instagram in-app browser crashed).
 function Lines({ shape, state }: { shape: GraphShape; state: State }) {
   const personIn = shape.peopleX - 8;
   const personOut = shape.peopleX + shape.peopleWidth + 8;

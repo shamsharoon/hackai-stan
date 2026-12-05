@@ -104,7 +104,6 @@ function DraftAsk(props: { draft: ConnectionDraft }) {
   );
 }
 
-// One search result in the chat: the best path, the other paths, and the ask.
 export function PathCard(props: { result: ConnectionResult }) {
   const { result } = props;
   const bestPath = result.paths[0];

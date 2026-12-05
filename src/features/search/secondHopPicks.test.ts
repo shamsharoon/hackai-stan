@@ -38,7 +38,6 @@ describe("who a second hop asks about", () => {
       affiliations: [makeAffiliation("Vercel", "NOW")],
     });
 
-    // Ada is the closest tie, but there is nothing to look her up by.
     expect(namesOf([buyer, liker, commenter, employed])).toEqual([
       "Cy",
       "Lia",

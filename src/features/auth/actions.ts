@@ -8,10 +8,6 @@ import { requestSignIn } from "@/features/auth/requestSignIn";
 import { createSupabaseServerClient } from "@/features/auth/supabase/server";
 import { emailSchema, type RequestSignInResult } from "@/features/auth/types";
 
-// These are server actions, not tRPC procedures, because they set cookies. The
-// tRPC link streams its response, and a streamed response cannot set a cookie.
-
-// The address the sign-in link points back to. APP_URL wins when it is set.
 async function requestOrigin(): Promise<string> {
   if (env.APP_URL !== undefined) {
     return env.APP_URL.replace(/\/+$/, "");

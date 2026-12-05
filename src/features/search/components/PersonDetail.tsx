@@ -17,7 +17,6 @@ const KIND_WORDS: Record<AffiliationKind, string> = {
   COLLAB: "collab",
 };
 
-// A fixed locale and time zone, so the server and the browser print the same day.
 const DAY_FORMAT = new Intl.DateTimeFormat("en-CA", {
   month: "short",
   day: "numeric",
@@ -25,7 +24,6 @@ const DAY_FORMAT = new Intl.DateTimeFormat("en-CA", {
   timeZone: "UTC",
 });
 
-// "Oct 12, 2026" from "2026-10-12".
 function formatDay(isoDay: string): string {
   const day = new Date(`${isoDay}T00:00:00Z`);
   if (Number.isNaN(day.getTime())) {
@@ -51,15 +49,12 @@ function listInteractions(interactions: Interactions): string[] {
   return lines;
 }
 
-// The lines under "How you know them", most telling first.
 function listTies(person: MapPerson, via: MapPerson | null): string[] {
   const ties: string[] = [];
   if (via !== null) {
     ties.push(`Through ${via.name}`);
   }
 
-  // An audience member's relation is the short form of their interactions,
-  // which the lines below spell out with dates.
   const summary = describeInteractions(person.interactions);
   const relation = person.relation?.trim() ?? "";
   if (relation !== "" && relation.toLowerCase() !== summary?.toLowerCase()) {
@@ -108,10 +103,8 @@ function AffiliationRow(props: { affiliation: MapAffiliation }) {
   );
 }
 
-// Everything the map knows about one person, with where each fact came from.
 export function PersonDetail(props: {
   person: MapPerson;
-  // The person they come through, for someone two steps away.
   via: MapPerson | null;
   onClose: () => void;
 }) {

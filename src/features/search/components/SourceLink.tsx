@@ -3,8 +3,6 @@ import { ArrowUpRight } from "lucide-react";
 import { FancyLink } from "@/components/fancy-link";
 import { cn } from "@/lib/utils";
 
-// A link to where a fact was found. Always opens in a new tab, so the map and
-// the result stay where they are.
 export function SourceLink(props: {
   href: string;
   children: React.ReactNode;
@@ -28,7 +26,6 @@ export function SourceLink(props: {
   );
 }
 
-// "linkedin.com/in/priya" from a full address, for showing a link in a row.
 export function shortUrl(url: string): string {
   if (!URL.canParse(url)) {
     return url;

@@ -1,7 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// The env module reads the key once on import. No test here reaches the real
-// model: fetch is stubbed in every one.
 vi.hoisted(() => {
   process.env.OPENROUTER_API_KEY = "test-key";
 });
@@ -25,8 +23,6 @@ afterEach(() => {
 });
 
 describe("a search for something that is not on the map", () => {
-  // Both are what anthropic/claude-sonnet-4.5 on OpenRouter answered on
-  // 2026-12-05: the account had blanked the name before the model read it.
   it.each(["[PERSON_NAME]", "PERSON_NAME"])(
     "still names the person asked for when the model answers %s",
     async (blank) => {

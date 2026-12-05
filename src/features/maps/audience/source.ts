@@ -10,16 +10,11 @@ import { parseAudienceCsv } from "./csv";
 import { DEMO_AUDIENCE_NAME, readDemoAudience } from "./demo";
 import { parseAudienceJson } from "./json";
 
-// Where a creator's audience comes from. Today that is a Stan-shaped file or
-// the seeded demo audience. Stan's real data becomes one more source here, and
-// nothing that maps a network has to change.
 export type AudienceSource = {
-  // Saved on the map as the audience it was built from.
   name: string;
   load(): Promise<Result<AudienceMember[], InputError>>;
 };
 
-// What the browser sends: the demo audience, or a file it read as text.
 export const audienceInputSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("demo") }),
   z.object({
@@ -40,8 +35,6 @@ function memberKey(member: AudienceMember): string {
   });
 }
 
-// A file can list one person on several rows, one per purchase. They become
-// one member who keeps every purchase.
 function mergeRepeats(members: AudienceMember[]): AudienceMember[] {
   const byKey = new Map<string, AudienceMember>();
   for (const member of members) {

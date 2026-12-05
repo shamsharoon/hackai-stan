@@ -14,15 +14,6 @@ import {
 
 import type { AutumnRow, AutumnSchema, AutumnStartInput } from "./client";
 
-// The four research jobs. Each has a builder that writes the prompt and the
-// columns, and a parser that turns a row back into people. Everything the app
-// knows about asking Autumn lives here, so callers never write a prompt.
-
-// ---------------------------------------------------------------------------
-// Task input. Each prompt ends with its input as one line of JSON. Autumn reads
-// the people and links from it, and the fake client reads it back to know what
-// to answer.
-
 const INPUT_MARKER = "Input (JSON):";
 
 export const taskInputSchema = z.discriminatedUnion("job", [
@@ -63,7 +54,6 @@ function withInput(instructions: string[], input: TaskInput): string {
   return [...instructions, "", INPUT_MARKER, JSON.stringify(input)].join("\n");
 }
 
-// Reads the input back out of a prompt written here. Null for any other prompt.
 export function readTaskInput(prompt: string): TaskInput | null {
   const markerAt = prompt.lastIndexOf(INPUT_MARKER);
   if (markerAt === -1) {
@@ -83,10 +73,6 @@ export function readTaskInput(prompt: string): TaskInput | null {
   }
   return input.data;
 }
-
-// ---------------------------------------------------------------------------
-// Reading cells. Autumn leaves a cell null when it finds nothing, but a model
-// sometimes writes a placeholder instead.
 
 const EMPTY_WORDS = new Set([
   "",
@@ -135,8 +121,6 @@ function readUrl(row: AutumnRow, column: string): string | null {
   return toWebUrl(readText(row, column));
 }
 
-// The page behind a fact: the source column we asked for, else the source
-// Autumn attached to the fact's own cell.
 function readSourceUrl(
   row: AutumnRow,
   sourceColumn: string,
@@ -238,11 +222,6 @@ function toPersonInput(found: FoundPerson): PersonInput {
   };
 }
 
-// ---------------------------------------------------------------------------
-// 1. Map research: look up the audience, and find the creator's public connections.
-
-// Shared employers are how paths are found, so two rows for one company must
-// spell it the same way.
 const COMPANY_NAME_RULE =
   "A company column holds the shortest name the employer is commonly known by, with no division, legal suffix, job title or location. Write RBC, not RBC Wealth Management. Write Fidelity, not Fidelity Investments.";
 
@@ -294,8 +273,6 @@ const MAP_RESEARCH_SCHEMA = {
 
 const DEFAULT_MAX_CONNECTIONS = 15;
 
-// The key an audience member is looked up by, and comes back under. It is the
-// same key their Person is saved under, so a row matches without guessing.
 export function toLookupKey(member: AudienceMember): string {
   return toIdentityKey({
     email: member.email,
@@ -390,11 +367,7 @@ function readCurrentJob(row: AutumnRow): {
 }
 
 export type MapResearchPerson = {
-  // The audience member this row answers, as their lookup key. Null for a
-  // person found through the creator's links.
   lookupKey: string | null;
-  // For an audience member this holds only what research found. Save it with
-  // mergeResearch, or their name and interactions are overwritten.
   person: PersonInput;
 };
 
@@ -432,8 +405,6 @@ export function parseMapResearchRow(
   return Ok({ lookupKey, person });
 }
 
-// Adds what research found to a person already on the map. Who they are and
-// what they did for the creator stay as they were.
 export function mergeResearch(
   known: PersonInput,
   found: PersonInput,
@@ -457,9 +428,6 @@ export function mergeResearch(
   };
 }
 
-// ---------------------------------------------------------------------------
-// 2. Past jobs: a follow-up turn on the map research task.
-
 const PAST_JOB_SLOTS = ["1", "2", "3"];
 
 export function buildPastJobs(): string {
@@ -472,7 +440,6 @@ export function buildPastJobs(): string {
 }
 
 export type PastJobs = {
-  // The key parseMapResearchRow gave the same row's person.
   identityKey: string;
   affiliations: AffiliationInput[];
 };
@@ -516,10 +483,6 @@ export type MapResearchPeople = {
   skipped: SkippedRow[];
 };
 
-// Turns the rows of a finished map research turn into people ready to save.
-// `known` is the audience already on the map: a row that answers a lookup is
-// merged onto its person. Past employers are included once the follow-up has
-// added them, so the same call reads both turns.
 export function readMapResearchRows(
   rows: AutumnRow[],
   known: PersonInput[],
@@ -566,9 +529,6 @@ export function readMapResearchRows(
 
   return { people, skipped };
 }
-
-// ---------------------------------------------------------------------------
-// 3. Second hop: who do the creator's connections know at the target?
 
 const MAX_SECOND_HOP_CONNECTIONS = 3;
 
@@ -651,8 +611,6 @@ export function buildSecondHop(input: {
 }
 
 export type SecondHopPerson = {
-  // The connection this person was found through, by the name given to
-  // buildSecondHop. The caller turns it into viaPersonId.
   throughName: string | null;
   person: PersonInput;
 };
@@ -714,9 +672,6 @@ export function parseSecondHopRow(
 
   return Ok({ throughName: readText(row, "through"), person });
 }
-
-// ---------------------------------------------------------------------------
-// 4. Grow your network: people to get to know first.
 
 const GROW_COUNT = 3;
 
@@ -789,7 +744,6 @@ export function buildGrow(input: {
   };
 }
 
-// Returns a TO_MEET person. The suggestion's draft is written elsewhere.
 export function parseGrowRow(row: AutumnRow): Result<PersonInput, SkippedRow> {
   const name = readText(row, "name");
   if (name === null) {

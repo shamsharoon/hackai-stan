@@ -10,11 +10,9 @@ import type { Draft } from "@/features/search/schema";
 import { protectedProcedure, unwrap } from "@/server/api/trpc";
 import type { DBError, NotFoundError } from "@/server/errors";
 
-// The page keeps the template ask unless the status is "polished".
 export type PolishResult =
   | { status: "polished"; draft: Draft }
   | { status: "not_connected" }
-  // The model was slow, its rewrite broke a rule, or the search has no path.
   | { status: "kept_template" };
 
 async function polishSavedSearch(
@@ -27,7 +25,6 @@ async function polishSavedSearch(
   }
   const search = saved.val;
 
-  // Only someone who may read the map may rewrite an ask on it.
   const map = await MAPS_DB.getMapForViewer(search.mapId, viewer.id);
   if (map.err) {
     return Err(map.val);

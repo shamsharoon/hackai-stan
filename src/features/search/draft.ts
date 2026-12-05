@@ -2,16 +2,10 @@ import type { Goal, MapPerson } from "@/features/maps/types";
 import type { Draft, EdgeKind, Path, Target } from "@/features/search/schema";
 import { readTie, type TieTier } from "@/features/search/tieStrength";
 
-// The template ask. It is always to the person the creator knows, and it is
-// what the creator sees at once. The model may polish it later.
-
 type AskTemplate = {
   subject: (targetName: string) => string;
-  // Who to be introduced to at a company or a shop.
   contactAt: (entityName: string) => string;
-  // Why the creator wants the intro, said to the person in the middle.
   purpose: string;
-  // Used when the person the creator knows is the target.
   directSubject: string;
   directAsk: string;
 };
@@ -47,7 +41,6 @@ export const ASK_TEMPLATES: Record<Goal, AskTemplate> = {
   },
 };
 
-// How the creator knows the person, as the first line of the message.
 const OPENERS: Record<TieTier, (person: MapPerson) => string> = {
   bought: (person) => {
     const purchases = person.interactions.bought;
@@ -72,9 +65,7 @@ const OPENERS: Record<TieTier, (person: MapPerson) => string> = {
 };
 
 type EdgeWords = {
-  // Said to the person who has the tie: "I saw you are at Notion now."
   you: (entityName: string) => string;
-  // Said about someone else on a 2-hop path: "who is at Notion now".
   they: (entityName: string) => string;
 };
 
@@ -97,9 +88,7 @@ const EDGE_WORDS: Record<Exclude<EdgeKind, "SELF">, EdgeWords> = {
 const OFFER = "I can send a short note you can forward. No pressure if not.";
 
 export type BuildDraftInput = {
-  // The top path.
   path: Path;
-  // The person the message goes to: the one the creator knows.
   recipient: MapPerson;
   target: Target;
   goal: Goal;
@@ -110,13 +99,11 @@ function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] ?? name;
 }
 
-// Why this person, and who the creator wants to meet through them.
 function introLines(input: BuildDraftInput): { whyThem: string; who: string } {
   const { path, target, goal } = input;
   const template = ASK_TEMPLATES[goal];
 
   if (path.edgeKind === "SELF" || path.entityName === null) {
-    // A 2-hop path to a person: the recipient knows the target.
     return {
       whyThem: `I saw you know ${path.personName}.`,
       who: path.personName,

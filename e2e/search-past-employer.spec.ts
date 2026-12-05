@@ -35,7 +35,6 @@ test("a company only in people's past jobs finds them and says they worked there
     );
   }
 
-  // The lit line to a past job is dashed.
   await expect(personOnMap(page, "Tobias Lindqvist")).toHaveAttribute(
     "data-lit",
     "true",
@@ -47,6 +46,5 @@ test("a company only in people's past jobs finds them and says they worked there
   await expect(litEdge).toHaveAttribute("data-edge-kind", "BEFORE");
   await expect(litEdge).not.toHaveCSS("stroke-dasharray", "none");
 
-  // The ask speaks of the job in the past tense.
   await expect(page.getByTestId("ask-body")).toHaveValue(/worked at RBC/);
 });

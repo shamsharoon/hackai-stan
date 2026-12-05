@@ -1,7 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-// These tests are about running with no model key. The env module reads the
-// key once on import, so it has to be gone before anything is imported.
 vi.hoisted(() => {
   delete process.env.OPENROUTER_API_KEY;
 });

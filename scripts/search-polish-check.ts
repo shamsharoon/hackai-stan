@@ -1,9 +1,3 @@
-// Checks the model's rewrite of the ask against the running dev server, with
-// the real OPENROUTER_API_KEY from .env. It makes two paid model calls.
-//   scripts/dev-agent.sh && pnpm exec tsx scripts/search-polish-check.ts
-// Prints the template ask and what is on screen once the model has answered,
-// saves a screenshot of it to .logs/search-polish.png, then checks that an ask
-// the creator has started editing is left alone.
 import { strict as assert } from "node:assert";
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -43,9 +37,6 @@ async function countPolishCalls(): Promise<number> {
   return calls;
 }
 
-// Waits for the dev server to log one more polish call, which it does when the
-// model's answer has gone out. The browser cannot tell: the tRPC link streams,
-// so it has the response's headers long before the answer.
 async function polishAnswered(callsBefore: number): Promise<void> {
   for (let attempt = 0; attempt < 150; attempt += 1) {
     if ((await countPolishCalls()) > callsBefore) {
@@ -71,11 +62,7 @@ await page.getByTestId("network-map").waitFor();
 const ask = page.getByTestId("ask");
 const input = page.getByTestId("search-input");
 
-// 1. The template shows first. The rewrite takes its place when the model
-// gives a usable one. Otherwise the template stays.
 const callsBeforeNotion = await countPolishCalls();
-// Resolves when the rewrite is on screen, which it never is if the template
-// stays.
 const polishedOnScreen = page
   .locator('[data-testid="ask"][data-origin="polished"]')
   .waitFor({ timeout: 30_000 })
@@ -90,7 +77,6 @@ await page.locator('[data-testid="ask"][data-origin="template"]').waitFor();
 const templateMs = Date.now() - startedAt;
 const template = await readAsk(page);
 await polishAnswered(callsBeforeNotion);
-// The rewrite fades in.
 await page.waitForTimeout(500);
 const origin = await ask.getAttribute("data-origin");
 const shown = await readAsk(page);
@@ -111,7 +97,6 @@ assert.ok(shown.includes("Hi Priya"), "the ask still greets Priya by name");
 assert.ok(shown.includes("Notion"), "the ask still names Notion");
 assert.ok(!/[[\]{}]/.test(shown), "the ask has no blank or token left in it");
 
-// 2. An ask the creator is already editing keeps their words.
 const workbench = page.getByTestId("map-workbench");
 const firstSearchId = await workbench.getAttribute("data-search-id");
 const callsBeforeStripe = await countPolishCalls();

@@ -24,13 +24,8 @@ import { DB_UTILS as RESEARCH_DB } from "@/features/research/db/dbUtils";
 import { startMap } from "@/features/research/startMap";
 import type { ResearchRun } from "@/features/research/types";
 
-// These tests run startMap and advanceRuns against this checkout's real
-// database and the fake Autumn. Every test uses a new owner and new emails, so
-// earlier runs and the graph cache never change the result.
-
 const TURN_MS = 6_000;
 const LINKS = ["https://devpost.com/example-creator"];
-// The fake finds this many people through a creator's links.
 const LINK_PEOPLE = 15;
 const LEASE_PASSED_MS = 3 * 60_000;
 
@@ -63,7 +58,6 @@ function audienceOf(members: AudienceMember[]): AudienceSource {
   };
 }
 
-// The fake Autumn on a clock the test moves, counting the calls that cost money.
 function fakeAutumn() {
   const clock = { now: 1_800_000_000_000 };
   const fake = createFakeAutumnClient({
@@ -155,7 +149,6 @@ function countPastJobs(map: MapWithPeople): number {
   return count;
 }
 
-// What a finished map looks like, in a form two runs can be compared by.
 function describeMap(map: MapWithPeople): string[] {
   const lines: string[] = [];
   for (const person of map.people) {
@@ -250,7 +243,6 @@ describe("mapping a network", () => {
     autumn.finishTurn();
     await advance(mapId, autumn.client);
 
-    // The fake charges 2 to start and 3 a row on each turn, counted per task.
     const runs = await readRuns(mapId);
     expect(runs.map((run) => run.creditsUsed)).toEqual([8, 6]);
     const map = await readMap(mapId, ownerId);
@@ -376,7 +368,6 @@ describe("resuming after a crash", () => {
     const resumed = await readMap(mapId, ownerId);
     expect(resumed.map.status).toBe("READY");
     expect(autumn.sent).toEqual({ tasks: 1, followUps: 1 });
-    // The emails differ between the two maps, so compare everyone but Ada.
     const withoutAda = (lines: string[]) =>
       lines.filter((line) => !line.startsWith("email:"));
     expect(withoutAda(describeMap(resumed))).toEqual(
@@ -411,14 +402,12 @@ describe("resuming after a crash", () => {
     );
     expect((await readMap(mapId, ownerId)).map.status).toBe("READY");
 
-    // Right away, another tab must leave it to the caller that is sending it.
     await Promise.all([
       advance(mapId, autumn.client),
       advance(mapId, autumn.client),
     ]);
     expect(autumn.sent.followUps).toBe(0);
 
-    // Once that caller is clearly gone, exactly one tab takes over.
     const later = new Date(Date.now() + LEASE_PASSED_MS);
     await Promise.all([
       advance(mapId, autumn.client, later),
@@ -436,8 +425,6 @@ describe("resuming after a crash", () => {
   });
 
   it("does not send the follow-up again when Autumn already has it", async () => {
-    // Real Autumn keeps one task id across turns, and its state shows a
-    // follow-up is running. This stand-in does the same.
     const task = { turn: 1, turnDone: false, followUps: 0 };
     const row = (withPastJobs: boolean) => {
       const cells: Record<string, unknown> = {
@@ -485,7 +472,6 @@ describe("resuming after a crash", () => {
     const ownerId = newOwner();
     const mapId = await start(autumn, ownerId, { links: LINKS, members: [] });
 
-    // The follow-up reaches Autumn, then the server stops before saving that.
     task.turnDone = true;
     const crashing: AutumnClient = {
       ...autumn,
@@ -609,7 +595,6 @@ describe("the graph cache", () => {
       .map((person) => person.name);
     expect(cachedNames).toEqual(["Ada Buyer"]);
     expect(second.people).toHaveLength(2);
-    // One row on each turn, not two: 2 to start, 3 for the map, 3 for past jobs.
     expect(second.map.creditsUsed).toBe(8);
     const ada = second.people.find((person) => person.cached);
     expect(ada?.affiliations.length).toBeGreaterThan(0);
@@ -629,7 +614,6 @@ describe("the graph cache", () => {
     autumn.finishTurn();
     await advance(firstMapId, autumn.client);
 
-    // A second creator knows the same person differently.
     const liker: AudienceMember = {
       ...member,
       name: "Ada B.",

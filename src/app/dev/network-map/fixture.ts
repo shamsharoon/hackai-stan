@@ -20,10 +20,6 @@ import {
   type Connection,
 } from "../../../../prisma/seed-data/demo-connections";
 
-// The seeded demo network as plain MapPerson rows, so the map preview needs no
-// database. It follows prisma/seed-demo.ts, with one difference: a connection
-// keeps every channel it was found in, as the team slides draw it.
-
 export type PreviewState = {
   id: string;
   label: string;
@@ -156,7 +152,6 @@ function pickPeople(people: MapPerson[], names: string[]): MapPerson[] {
   return picked;
 }
 
-// Found live by a second hop through Kaibo, as in the slides' Figma search.
 function buildSecondHopPerson(): MapPerson {
   const person = blankPerson("Lee R.");
   person.hop = 2;
@@ -210,7 +205,6 @@ type Extra = {
   cached: boolean;
 };
 
-// Made-up people that take the demo map to 60, with a few long values.
 const EXTRAS: Extra[] = [
   {
     name: "Amara Nwosu",

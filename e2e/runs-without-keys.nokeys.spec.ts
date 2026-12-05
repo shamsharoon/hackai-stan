@@ -51,7 +51,6 @@ test("with no keys a search of the seeded demo map finds a path and drafts the a
     page.getByTestId("map-node-person").filter({ hasText: "Priya Raman" }),
   ).toHaveAttribute("data-lit", "true");
 
-  // With no model the ask is the template, shown as it is.
   await expect(page.getByTestId("ask-body")).toHaveValue(/Hi Priya/);
   await expect(page.getByTestId("ask")).toHaveAttribute(
     "data-origin",

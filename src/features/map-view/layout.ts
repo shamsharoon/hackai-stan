@@ -5,10 +5,6 @@ import type {
   PersonKind,
 } from "@/features/maps/types";
 
-// The map is three columns: sources, people, entities. CSS places the columns,
-// so the layout only decides the order of the rows and how far down each sits.
-// Every `y` is the vertical centre of a row, in px from the top of the map body.
-
 export const PERSON_PITCH = 32;
 const SOURCE_PITCH = 36;
 const ENTITY_PITCH = 28;
@@ -17,8 +13,6 @@ const GROUP_GAP = 20;
 
 export type Tie = "bought" | "commented" | "liked";
 
-// Where a node or edge sits among the highlighted paths. 0 is the first path,
-// which is the strongest. Null means it is on no path.
 export type PathRank = number | null;
 
 export type SourceNode = {
@@ -35,7 +29,6 @@ export type PersonNode = {
   how: string | null;
   ties: Tie[];
   y: number;
-  // True for a second-hop person drawn under the person they come through.
   indented: boolean;
   rank: PathRank;
   dashed: boolean;
@@ -45,7 +38,6 @@ export type EntityNode = {
   entityKey: string;
   name: string;
   count: number;
-  // False when everyone tied to it only worked there before.
   current: boolean;
   y: number;
   rank: PathRank;
@@ -84,7 +76,6 @@ export type MapLayout = {
   people: PersonNode[];
   entities: EntityNode[];
   sourceEdges: SourceEdge[];
-  // In paint order: edges on a path come last so they draw on top.
   entityEdges: EntityEdge[];
   hopLinks: HopLink[];
   toMeetLabelY: number | null;
@@ -111,8 +102,6 @@ function listTies(person: MapPerson): Tie[] {
   return ties;
 }
 
-// A plain "Stan" source is dropped when the person has Stan interactions,
-// because "Stan buyers" and the like already say where they came from.
 function listSourceLabels(person: MapPerson, ties: Tie[]): string[] {
   const labels: string[] = [];
   for (const tie of ties) {
@@ -152,7 +141,6 @@ function describeHow(person: MapPerson): string | null {
     }
     return `Liked ${String(likes.count)} posts`;
   }
-  // Someone to meet has no tie yet, so say what to do first.
   if (person.suggestion !== null) {
     return person.suggestion.action;
   }
@@ -179,8 +167,6 @@ function keepStrongest(ranks: Map<string, number>, key: string, rank: number) {
   }
 }
 
-// Reads the highlight once into lookups, so each node and edge can ask
-// "am I on a path, and which one".
 function markPaths(highlight: Highlight | null): PathMarks {
   const marks: PathMarks = {
     people: new Map(),
@@ -211,7 +197,6 @@ function markPaths(highlight: Highlight | null): PathMarks {
       continue;
     }
     keepStrongest(marks.entities, path.entityKey, rank);
-    // The entity edge is the last step: from the person next to the target.
     if (previousId !== null) {
       const edgeKey = pairKey(previousId, path.entityKey);
       keepStrongest(marks.edges, edgeKey, rank);
@@ -223,8 +208,6 @@ function markPaths(highlight: Highlight | null): PathMarks {
   return marks;
 }
 
-// People found in the same sources sit together, so the source lines cross
-// less. Each person is scored by the average position of their sources.
 function orderBySource(
   people: MapPerson[],
   labelsById: Map<string, string[]>,
@@ -266,8 +249,6 @@ type PersonRow = {
   viaPersonId: string | null;
 };
 
-// Known people first, each second-hop person right under the person they come
-// through, then the people to meet as their own group at the bottom.
 function placePeople(
   people: MapPerson[],
   labelsById: Map<string, string[]>,
@@ -326,8 +307,6 @@ function placePeople(
   return { rows, toMeetLabelY };
 }
 
-// Keeps each row at the height it wants when there is room, and pushes it down
-// when the row above is in the way. `wanted` must be sorted, lowest first.
 function spreadDown(wanted: number[], pitch: number): number[] {
   const placed: number[] = [];
   let floor = FIRST_ROW_Y;
@@ -340,7 +319,6 @@ function spreadDown(wanted: number[], pitch: number): number[] {
 }
 
 type Tally = {
-  // The y of every person tied to this source or entity, one entry per person.
   peopleYs: number[];
 };
 
@@ -352,7 +330,6 @@ function averageY(tally: Tally): number {
   return total / tally.peopleYs.length;
 }
 
-// Each source sits beside the people it found, so its lines stay short.
 function placeSources(
   rows: PersonRow[],
   labelsById: Map<string, string[]>,
@@ -395,8 +372,6 @@ type EntityTally = Tally & {
   current: boolean;
 };
 
-// Shared companies stack at the top, most people first. A company one person
-// is tied to sits level with that person, so its line runs straight across.
 function placeEntities(rows: PersonRow[], marks: PathMarks): EntityNode[] {
   const tallies = new Map<string, EntityTally>();
   for (const row of rows) {
@@ -467,7 +442,6 @@ function placeEntities(rows: PersonRow[], marks: PathMarks): EntityNode[] {
   return entities;
 }
 
-// Edges on no path first, then weaker paths, then the first path on top.
 function paintOrder(edge: EntityEdge): number {
   if (edge.rank === null) {
     return Number.NEGATIVE_INFINITY;

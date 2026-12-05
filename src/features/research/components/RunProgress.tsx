@@ -7,15 +7,8 @@ import { Spinner } from "@/components/ui/spinner";
 import type { RunProgress } from "@/features/research/types";
 import { useTRPC } from "@/trpc/react";
 
-// Live progress for one research run that a search started: a second hop or a
-// Grow run. Both panels show the same thing, so it lives here once.
-
 const POLL_MS = 2_000;
 
-// The run as it stands now. It reads the same progress query as the mapping
-// screen, so each poll also moves the research forward on the server. Polling
-// stops when the run ends and pauses while the tab is hidden. A null runId
-// asks for nothing.
 export function useRunProgress(mapId: string, runId: string | null) {
   const trpc = useTRPC();
   const query = useQuery(
@@ -28,7 +21,6 @@ export function useRunProgress(mapId: string, runId: string | null) {
           const run = latest.state.data?.runs.find(
             (candidate) => candidate.id === runId,
           );
-          // A run that is not in the answer yet was started a moment ago.
           return run === undefined || run.status === "RUNNING"
             ? POLL_MS
             : false;
@@ -42,8 +34,7 @@ export function useRunProgress(mapId: string, runId: string | null) {
   return { run, autumnError: query.data?.autumnError ?? null };
 }
 
-// Seconds since `since`, ticking once a second. Null until the first tick, so
-// the server and the browser render the same.
+// Null until the first tick, so the server and the browser render the same.
 function useSecondsSince(since: Date): number | null {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -74,7 +65,6 @@ export function formatCredits(credits: number): string {
   return `${rounded.toLocaleString("en-US")} ${rounded === 1 ? "credit" : "credits"}`;
 }
 
-// Real Autumn only names its stage while it works, in one word.
 const STAGE_LINES: Record<string, string> = {
   queued: "Waiting for Autumn to start",
   planning: "Planning where to look",
@@ -102,19 +92,13 @@ function describeStage(
 const ROW_CLASS =
   "border-border flex min-h-9 items-center justify-between gap-4 border-b text-sm last:border-b-0";
 
-// What a running run is doing, how long it has been at it and what it has
-// cost so far. Autumn's numbers can stand still for a while, and the clock
-// shows the screen is alive.
 export function RunProgressBlock(props: {
   title: string;
   run: RunProgress;
   autumnError: string | null;
-  // Shown when Autumn says nothing about what it is doing.
   fallbackStage: string;
-  // How long a run like this usually takes, and when it is stopped.
   usualSeconds: number;
   timeoutMs: number;
-  // Shown between what the run is doing and its numbers.
   children?: React.ReactNode;
 }) {
   const { title, run, autumnError, fallbackStage, usualSeconds } = props;

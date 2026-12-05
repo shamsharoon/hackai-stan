@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Starts the app from any state, including a fresh clone with no .env:
-# scripts/prepare-env.sh (packages, Supabase, .env, database, seed), then
-# `next dev` on a free port from 3000 up. Prints the URL once / answers 200.
-# Server output goes to .logs/dev.log. Run it again and it prints the URL of the
-# server that is already up.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -42,7 +37,6 @@ while true; do
   done
   url="http://localhost:${port}"
 
-  # The server keeps running after this script exits.
   nohup node_modules/.bin/next dev --port "$port" > "$LOG_FILE" 2>&1 &
   server_pid=$!
   echo "$server_pid" > "$PID_FILE"
@@ -65,7 +59,6 @@ while true; do
     break
   fi
 
-  # Another checkout can take the port between the check and the start.
   attempt=$((attempt + 1))
   if grep -q EADDRINUSE "$LOG_FILE" && [ "$attempt" -lt 5 ]; then
     port=$((port + 1))

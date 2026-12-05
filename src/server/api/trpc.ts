@@ -26,7 +26,6 @@ const t = initTRPC.context<typeof createTRPCContext>().create({
       ...shape,
       data: {
         ...shape.data,
-        // Lets the client tell "Autumn not connected" from other failures.
         appCode: cause instanceof AppError ? cause.code : null,
         service: cause instanceof NotConnectedError ? cause.service : null,
         zodError: cause instanceof ZodError ? z.flattenError(cause) : null,
@@ -40,7 +39,6 @@ export const createTRPCRouter = t.router;
 
 export const publicProcedure = t.procedure;
 
-// ctx.viewer is { id, email } here, never null.
 export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
   if (ctx.viewer === null) {
     throw toTRPCError(new UnauthorizedError());
@@ -49,8 +47,6 @@ export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
   return next({ ctx: { ...ctx, viewer: ctx.viewer } });
 });
 
-// Procedures end with `return unwrap(result)`. A failed Result becomes a thrown
-// tRPC error with the safe message.
 export function unwrap<T>(result: Result<T, AppError>): T {
   if (result.err) {
     throw toTRPCError(result.val);

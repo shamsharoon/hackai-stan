@@ -45,8 +45,6 @@ function pathsLabel(result: ResultState): string {
   return `${String(count)} ${noun} to ${result.search.target.name}`;
 }
 
-// The paths for a search and the ask for the path in focus. The paths scroll
-// when there are many, and the ask stays in view under them.
 function ResultPanel(props: {
   result: ResultState;
   polishing: boolean;
@@ -105,16 +103,12 @@ function ResultPanel(props: {
   );
 }
 
-// The map page's working area: search on top, the network map as the main
-// surface, and one panel beside it for the result, a person, or the map's state.
 export function MapWorkbench(props: {
   map: MapSummary;
   people: MapPerson[];
   modelConnected: boolean;
-  // From ?q= and ?goal= in the address. An empty query means no search yet.
   initialQuery: string;
   initialGoal: Goal;
-  // Shown instead of the search and its panel while the map is being made.
   progress: React.ReactNode;
 }) {
   const { map, people, modelConnected, initialQuery, initialGoal } = props;
@@ -140,9 +134,6 @@ export function MapWorkbench(props: {
     [paths, activePersonId],
   );
 
-  // A second hop saves a new person after this page was read. When a result
-  // leads through someone the page does not have yet, read the page again so
-  // the map can draw the path.
   const router = useRouter();
   const pathPersonIsMissing =
     activePersonId !== null && findPerson(people, activePersonId) === null;
@@ -166,7 +157,6 @@ export function MapWorkbench(props: {
         onSuccess: (found) => {
           const tookMs = Math.round(performance.now() - startedAt);
           dispatch({ type: "searched", result: found, tookMs });
-          // So a refresh, or a link from another screen, shows this result.
           window.history.replaceState(
             null,
             "",
@@ -193,7 +183,6 @@ export function MapWorkbench(props: {
     );
   }
 
-  // A link with ?q= runs that search once, when the page opens.
   const ranInitialSearch = useRef(false);
   useEffect(() => {
     if (ranInitialSearch.current || isMapping) {
@@ -201,12 +190,8 @@ export function MapWorkbench(props: {
     }
     ranInitialSearch.current = true;
     search(initialQuery, initialGoal);
-    // Only the address the page opened with matters here.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Brings the path in focus into view inside the map's own scroll area. The
-  // page itself stays put, so the search and the result do not jump.
   const searchId = result?.search.searchId ?? null;
   useEffect(() => {
     const pane = mapPaneRef.current;
@@ -216,8 +201,6 @@ export function MapWorkbench(props: {
     scrollPathIntoView(pane, activePersonId);
   }, [activePersonId, searchId]);
 
-  // On a phone the panel sits above the map, so a person picked on the map
-  // would open out of sight. On a wide screen it is already in view.
   useEffect(() => {
     if (selectedPersonId === null) {
       return;
@@ -226,7 +209,6 @@ export function MapWorkbench(props: {
   }, [selectedPersonId]);
 
   const selectedPerson = findPerson(people, selectedPersonId);
-  // People to meet are suggestions, so they do not count.
   const isSmallNetwork = countKnown(people) < SMALL_NETWORK_THRESHOLD;
 
   let panel: React.ReactNode;
@@ -286,7 +268,6 @@ export function MapWorkbench(props: {
       />
     );
   } else {
-    // Nothing to show yet, so the map takes the whole width.
     panel = null;
   }
   const hasPanel = panel !== null;
@@ -319,10 +300,6 @@ export function MapWorkbench(props: {
         />
       )}
 
-      {/* On a wide screen the two panes fill what is left of the window and
-          scroll on their own, so the search, the lit path and the ask share
-          one view. The panes are taken out of the flow there so the tall map
-          cannot stretch the page. Narrower, they stack and the page scrolls. */}
       <div className="relative xl:min-h-[22.5rem] xl:flex-1">
         <div
           className={cn(

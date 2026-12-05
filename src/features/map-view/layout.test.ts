@@ -57,7 +57,6 @@ const PEOPLE: MapPerson[] = [
     ["Notion", "NOW"],
     ["Shopify", "BEFORE"],
   ]),
-  // Left Shopify and came back: one person, counted once.
   person("cy", [
     ["Shopify", "NOW"],
     ["Shopify Inc.", "BEFORE"],
@@ -212,7 +211,6 @@ describe("layoutNetworkMap", () => {
       "cy>shopify",
       "cy>shopify",
     ]);
-    // Ben's past job at Shopify is not on either path.
     expect(litPeople(layout)).toEqual(["ana", "cy"]);
   });
 

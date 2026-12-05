@@ -17,25 +17,18 @@ import {
 } from "./errors";
 import { rawRowSchema, toAutumnRow } from "./rows";
 
-// The real Autumn client. Every reply is checked with Zod before the app sees it.
-// API reference: https://api.autumn.ai/openapi.json
-
 const BASE_URL = "https://api.autumn.ai";
 const REQUEST_TIMEOUT_MS = 30_000;
 const ROWS_PER_PAGE = 100;
 const MAX_PAGES_PER_READ = 50;
 const DEFAULT_RETRY_AFTER_SECONDS = 5;
 
-// Model tiers, most capable first. The tier is fixed when the task starts.
 export type AutumnVersion = "ranger" | "scout" | "magpie";
-// The cheapest tier got the smoke runs right on 2026-12-05, at about 4 credits
-// a row. Scout cost about 7 a row on an earlier 15-person run.
 const DEFAULT_VERSION: AutumnVersion = "magpie";
 
 export type HttpAutumnOptions = {
   apiKey: string;
   version?: AutumnVersion;
-  // Swapped in by tests and by the smoke script, which records every reply.
   fetchFn?: typeof fetch;
 };
 

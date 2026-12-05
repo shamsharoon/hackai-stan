@@ -15,10 +15,6 @@ import {
 import { DEMO_AUDIENCE_RESEARCH } from "./seed-data/demo-audience-research";
 import { CONNECTIONS, type Connection } from "./seed-data/demo-connections";
 
-// Seeds one demo map that every signed-in user can read. It is safe to run again:
-// each person is found by identity key and overwritten, and people no longer in
-// the seed data are removed.
-
 const DEMO_MAP_NAME = "Demo map";
 const STAN_SOURCE = { label: "Stan", url: "https://www.stan.store" };
 
@@ -168,7 +164,6 @@ async function main(): Promise<void> {
   console.log(`[seed] ${DEMO_MAP_NAME}: ${String(people.length)} people`);
 }
 
-// A seed that fails must stop the start script, so this is the one place that throws.
 main().catch((error: unknown) => {
   console.error("[seed] failed", error);
   process.exit(1);

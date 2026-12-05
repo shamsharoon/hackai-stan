@@ -2,8 +2,6 @@ import { SourceLink } from "@/features/search/components/SourceLink";
 import type { EdgeKind, Path } from "@/features/search/schema";
 import { cn } from "@/lib/utils";
 
-// How the person is tied to the target, in one word after the target's name.
-// SELF has none: the person is the target.
 const EDGE_WORDS: Record<EdgeKind, string | null> = {
   NOW: "now",
   BEFORE: "before",
@@ -37,7 +35,6 @@ function PathCard(props: {
       data-hop={path.hop}
       className={cn(
         "border-border relative flex gap-3 border-b px-2 py-2.5 transition-colors duration-150 last:border-b-0",
-        // Inset, because the list scrolls and would clip a ring drawn outside.
         "has-[button:focus-visible]:ring-ring/60 rounded-md ring-inset has-[button:focus-visible]:ring-2",
         active ? "bg-foreground/[0.04]" : "hover:bg-foreground/[0.03]",
       )}
@@ -56,8 +53,6 @@ function PathCard(props: {
 
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-baseline justify-between gap-3">
-          {/* The button stretches over the whole card. The source links sit
-              above it, so they still open. */}
           <button
             type="button"
             data-testid="path-pick"

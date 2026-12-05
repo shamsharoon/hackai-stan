@@ -1,29 +1,19 @@
 import { firstName } from "@/features/grow/network";
 import type { Suggestion } from "@/features/maps/types";
 
-// The first words to a person research found. A template per kind of reply,
-// in plain code, so it works with no model key. The creator edits it before
-// sending: nothing here has read the post it answers.
-
 export type SuggestionDraftInput = {
   name: string;
   suggestion: Pick<Suggestion, "action" | "draftKind">;
-  // What the creator sells. Null when the map does not say.
   product: string | null;
 };
 
 const QUESTION = "What is one thing you would tell someone just starting out?";
 
-// The action is written to the creator: "Comment on his Fast Link post with
-// how press-to-navigate would help a small creator site". What it names
-// sits after the verb and before the advice on what to say.
 const AFTER_VERB = /^(?:comment on|reply to|respond to|react to)\s+(.+)$/i;
 const AFTER_ABOUT = /\babout\s+(.+)$/i;
 const ADVICE = /\s+with\s+.*$/i;
 const THEIRS = /^(?:his|her|their)\s+/i;
 
-// What the reply is about, said to the person: "your Fast Link post". Null
-// when the action does not name it.
 function subjectOf(action: string, first: string): string | null {
   const text = action.trim().replace(/[.!]$/, "");
   const named = AFTER_VERB.exec(text)?.[1] ?? AFTER_ABOUT.exec(text)?.[1];
@@ -35,7 +25,6 @@ function subjectOf(action: string, first: string): string | null {
   if (subject === "") {
     return null;
   }
-  // The action talks about them. The draft talks to them.
   const byName = `${first}'s `.toLowerCase();
   if (subject.toLowerCase().startsWith(byName)) {
     return `your ${subject.slice(byName.length)}`;

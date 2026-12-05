@@ -3,7 +3,6 @@
   inset: 0;
 }
 
-/* The loop's reset: the rows and lines fade as one, the column heads stay */
 .wp-graph .wpg-body {
   position: absolute;
   inset: 0;
@@ -84,7 +83,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Many lines at once: keep them quiet so the people read first */
 .wp-graph .wpg-lines {
   position: absolute;
   inset: 0;
@@ -126,7 +124,6 @@
   color: var(--ss-text);
 }
 
-/* Phone: the sources sit in a strip above the two columns */
 .wp-graph .ss-stage[data-layout="compact"] .wpg-head:first-child {
   top: 6px;
 }

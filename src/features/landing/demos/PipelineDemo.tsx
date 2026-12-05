@@ -14,10 +14,6 @@ import { DEMO_SIZES } from "@/features/landing/demos/sizes";
 import "./demo.css";
 import "./pipeline-demo.css";
 
-// How it works as four stations lighting up in order, ported from the team
-// slides: the sources, Autumn reading them, the creator's network, and the warm
-// path with its ask. It rests on the finished picture, clears, and builds again.
-
 const STATIONS = [
   { kicker: "01", title: "Read the sources" },
   { kicker: "02", title: "Autumn researches" },
@@ -25,14 +21,12 @@ const STATIONS = [
   { kicker: "04", title: "Find the path" },
 ];
 
-// Desktop is one row of four. A phone gets two rows of two.
 type Grid = {
   columns: number;
   stationWidth: number;
   stationHeight: number;
   gapX: number;
   gapY: number;
-  // The lines of the ask being drafted in the last station, as bar widths.
   draftBars: number[];
 };
 
@@ -54,7 +48,6 @@ const COMPACT_GRID: Grid = {
   draftBars: [104, 88, 62],
 };
 
-// Stations sit one pixel in, so the stage does not clip their hairline.
 const EDGE = 1;
 
 function stationBox(grid: Grid, index: number) {
@@ -68,7 +61,6 @@ function stationBox(grid: Grid, index: number) {
   };
 }
 
-// An arrow runs from a station to the next one on the same row.
 function hasArrowToNext(grid: Grid, index: number) {
   const isLast = index === STATIONS.length - 1;
   const endsRow = index % grid.columns === grid.columns - 1;
@@ -86,7 +78,6 @@ const SOURCES = [
 const FACES = ["Vincent W.", "Jonathan M.", "Julian C.", "Kaibo H."];
 const PEOPLE_FOUND = 15;
 
-// Small dots around "You" in station 3, in the station's own coordinates.
 const DOTS = [
   { x: 150, y: 40 },
   { x: 165, y: 92 },
@@ -125,10 +116,8 @@ const DONE: State = {
 
 async function script(act: Act<State>) {
   await act.wait(900);
-  // What the last run built leaves in one fade. The four stations stay.
   await act.set({ leaving: true });
   await act.wait(450);
-  // Emptied while hidden, then the empty stations fade back in.
   await act.snap({ ...EMPTY, leaving: true });
   await act.set({ leaving: false });
   await act.wait(350);
@@ -266,7 +255,6 @@ function Arrow({
   const from = stationBox(grid, index);
   const to = stationBox(grid, index + 1);
   const y = from.top + from.height / 2;
-  // A short gap leaves less room around the arrow.
   const inset = grid.gapX > 40 ? 10 : 3;
   return (
     <Connector

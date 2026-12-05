@@ -7,7 +7,6 @@ import { signIn, uniqueEmail } from "./helpers";
 
 const QUESTION = "Who can connect me with someone at RBC?";
 
-// The parts of the tool's JSON this spec checks.
 const toolOutputSchema = z.object({
   map: z.string(),
   target: z.object({ kind: z.string(), name: z.string() }),
@@ -37,7 +36,6 @@ function mcpUrl(baseURL: string | undefined): URL {
   return new URL("/api/mcp", baseURL);
 }
 
-// A real MCP client, the same kind an assistant uses.
 async function connectClient(url: URL, key: string): Promise<Client> {
   const transport = new StreamableHTTPClientTransport(url, {
     requestInit: { headers: { Authorization: `Bearer ${key}` } },
@@ -47,7 +45,6 @@ async function connectClient(url: URL, key: string): Promise<Client> {
   return client;
 }
 
-// The status a plain tools/list request gets with these headers.
 async function listToolsStatus(
   request: APIRequestContext,
   headers: Record<string, string>,
@@ -99,8 +96,6 @@ test("an assistant with a key gets the demo map's top path for RBC", async ({
   expect(output.target).toEqual({ kind: "company", name: "RBC" });
   expect(output.outcome).toBe("direct");
 
-  // The seeded demo map has three people who used to work at RBC. Tobias is
-  // first because he is the closest tie.
   expect(output.paths.map((path) => path.person)).toEqual([
     "Tobias Lindqvist",
     "Julian C.",
@@ -113,12 +108,10 @@ test("an assistant with a key gets the demo map's top path for RBC", async ({
     expect(path.sources.length).toBeGreaterThan(0);
   }
 
-  // The draft goes to the top person and is signed by the key's owner.
   expect(output.draft?.subject).toContain("RBC");
   expect(output.draft?.body).toContain("Hi Tobias");
   expect(output.draft?.body).toContain("Maya");
 
-  // A reload shows only the start of the key.
   await page.reload();
   await expect(page.getByTestId("mcp-key-new")).toHaveCount(0);
   await expect(page.getByTestId("mcp-key-row")).toContainText(key.slice(0, 11));

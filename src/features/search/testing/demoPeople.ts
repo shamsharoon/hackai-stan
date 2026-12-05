@@ -16,9 +16,6 @@ import {
   type Connection,
 } from "../../../../prisma/seed-data/demo-connections";
 
-// Test people built from the same files the demo map is seeded from, shaped the
-// way prisma/seed-demo.ts saves them. Tests search what the judges will search.
-
 const TEST_MAP_ID = "test-map";
 const STAN_SOURCE = { label: "Stan", url: "https://www.stan.store" };
 
@@ -45,8 +42,6 @@ export function makeAffiliation(
   };
 }
 
-// A person the creator knows, with nothing tying them yet. Pass what the test
-// is about.
 export function makePerson(
   name: string,
   fields: Partial<MapPerson> = {},

@@ -36,7 +36,6 @@ export const DB_UTILS = {
     }
   },
 
-  // Newest first. Revoked keys stay in the list so a person can see what was cut off.
   async listKeysForUser(
     userId: string,
   ): Promise<Result<McpKeySummary[], DBError>> {
@@ -52,8 +51,6 @@ export const DB_UTILS = {
     }
   },
 
-  // Revoking twice keeps the first revoke time. A key that belongs to someone
-  // else is reported as not found.
   async revokeKey(
     keyId: string,
     userId: string,
@@ -76,7 +73,6 @@ export const DB_UTILS = {
     }
   },
 
-  // The user a key belongs to, when the key exists and is not revoked.
   async getLiveKeyOwner(
     keyHash: string,
   ): Promise<Result<string, DBError | UnauthorizedError>> {

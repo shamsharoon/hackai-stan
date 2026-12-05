@@ -7,8 +7,6 @@ import { AppError, NotConnectedError } from "@/server/errors";
 
 const OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
 
-// The model answered late, with an HTTP error, or with something unusable.
-// Callers fall back to plain code, so this never has to reach the user.
 export class ModelError extends AppError {
   constructor(cause: unknown, message = "The model did not give an answer.") {
     super("MODEL_ERROR", 502, message, cause);
@@ -22,7 +20,6 @@ const chatResponseSchema = z.object({
 export type ChatJsonRequest<Answer> = {
   system: string;
   user: string;
-  // Names the answer's shape for the model. The answer is checked against it.
   schemaName: string;
   schema: z.ZodType<Answer>;
   maxTokens: number;
@@ -59,12 +56,10 @@ async function postChat(
     }
     return Ok(text);
   } catch (cause) {
-    // A timeout or a dropped connection.
     return Err(new ModelError(cause));
   }
 }
 
-// Asks the model one question and returns its answer as checked JSON.
 export async function chatJson<Answer>(
   request: ChatJsonRequest<Answer>,
 ): Promise<Result<Answer, NotConnectedError | ModelError>> {

@@ -21,13 +21,9 @@ import type {
 } from "@/features/search/startSecondHop";
 import { useTRPC } from "@/trpc/react";
 
-// What the panel shows for a second hop: where the server says it stands,
-// plus the two moments only the browser knows about.
 export type SecondHopView =
   SecondHopState | { state: "starting" } | { state: "error"; message: string };
 
-// True once the second hop is over without a path, so Grow your network
-// takes over.
 export function endedWithoutPath(view: SecondHopView): boolean {
   return (
     view.state === "skipped" ||
@@ -37,10 +33,6 @@ export function endedWithoutPath(view: SecondHopView): boolean {
   );
 }
 
-// Starts the second hop for a search when the panel opens, follows its run,
-// and asks once more when the run ends: that answer says whether the map has
-// a path now. Every call is safe to repeat, so a second tab or a refresh
-// follows the same run. `onPathFound` is called once.
 export function useSecondHop(input: {
   mapId: string;
   searchId: string;
@@ -108,7 +100,6 @@ function describeSkip(reason: SecondHopSkipReason, knownCount: number): string {
   return describeSmallNetwork(knownCount);
 }
 
-// The one line that says how a second hop ended, or why none ran.
 function describeEnd(
   view: SecondHopView,
   targetName: string,
@@ -132,7 +123,6 @@ function describeEnd(
 function PickRow(props: {
   pick: SecondHopPick;
   position: number;
-  // True while Autumn says it is looking at this person.
   active: boolean;
 }) {
   const { pick, position, active } = props;
@@ -163,12 +153,10 @@ function PickRow(props: {
   );
 }
 
-// The second hop as the panel shows it: progress while it runs, then one line.
 export function SecondHopStatus(props: {
   view: SecondHopView;
   autumnError: string | null;
   targetName: string;
-  // How many people the creator has on the map, for the small-network line.
   knownCount: number;
 }) {
   const { view, autumnError, targetName, knownCount } = props;

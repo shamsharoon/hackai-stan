@@ -13,15 +13,12 @@ import { z } from "zod";
 
 import { sleep } from "./stats";
 
-// Starts the production build (`next start`) with scripts/perf/trace-preload.mjs
-// loaded, and reads what the preload recorded.
-
 export const PERF_DIR = ".perf";
 const TRACE_FILE = `${PERF_DIR}/trace.jsonl`;
 const SERVER_LOG = `${PERF_DIR}/server.log`;
 
-// Blank keys, so a perf run can never reach a paid service. Next does not let
-// .env replace a variable that is already set, even to an empty string.
+// Next does not let .env replace a variable that is already set, even to an
+// empty string.
 const NO_PAID_KEYS = {
   AUTUMN_API_KEY: "",
   AUTUMN_FAKE: "",
@@ -95,8 +92,6 @@ export async function startServer(
         PERF_TRACE_FILE: TRACE_FILE,
       },
       stdio: ["ignore", log, log],
-      // Its own process group, so stopServer can also stop the eve agent that
-      // Next starts beside itself.
       detached: true,
     },
   );
@@ -124,7 +119,6 @@ export async function stopServer(server: AppServer): Promise<void> {
   const exited = new Promise((resolve) => server.child.once("exit", resolve));
   process.kill(-pid, "SIGTERM");
   await exited;
-  // The eve agent gets the same signal and needs a moment to free its port.
   await sleep(500);
 }
 
@@ -144,8 +138,6 @@ function readEventsFrom(offset: number): TraceEvent[] {
   return events;
 }
 
-// Runs `work` with recording on and returns what the server did meanwhile.
-// Recording is off for every timed run, so the file writes never slow them.
 export async function traced(
   server: AppServer,
   work: () => Promise<void>,
@@ -160,7 +152,6 @@ export async function traced(
   const offset = statSync(TRACE_FILE).size;
 
   await work();
-  // Lets work that outlives the response, such as a late save, land in the file.
   await sleep(300);
 
   const events = readEventsFrom(offset);
@@ -176,7 +167,6 @@ function statementLabel(text: string): string {
 }
 
 export type TraceSummary = {
-  // Requests to Supabase Auth, the only outside service a page load can reach.
   authCalls: number;
   otherCalls: string[];
   queries: number;
@@ -214,8 +204,6 @@ export function summarizeTrace(
   return summary;
 }
 
-// How many database pools the app server has built since it started. One is
-// right. The eve agent runs in its own process and is not counted.
 export function countServerPools(server: AppServer): number {
   let pools = 0;
   for (const event of readEventsFrom(0)) {

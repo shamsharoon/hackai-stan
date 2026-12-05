@@ -6,12 +6,10 @@ import {
   type ConnectionResult,
 } from "@/features/agent/connectionResult";
 
-// What the chat draws for one tool call of the agent.
 export type ToolCallView =
   | { kind: "looking" }
   | { kind: "result"; result: ConnectionResult }
   | { kind: "failed" }
-  // A call the chat has nothing to show for.
   | { kind: "hidden" };
 
 export function toToolCallView(part: EveToolPart): ToolCallView {

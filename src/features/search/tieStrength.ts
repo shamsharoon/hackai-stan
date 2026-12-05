@@ -2,7 +2,6 @@ import { describeInteractions } from "@/features/maps/interactions";
 import type { MapPerson } from "@/features/maps/types";
 import type { EdgeKind } from "@/features/search/schema";
 
-// How well the creator knows someone, named by the strongest thing that ties them.
 export type TieTier =
   | "bought"
   | "frequentCommenter"
@@ -23,14 +22,7 @@ type TieWeights = {
   secondHopFactor: number;
 };
 
-// Every number the ranking uses. Tune them here and nowhere else.
-//
-// A path scores tier + extra signals + recency + edge. The gaps between tiers
-// are wider than the most a person can earn from extra signals and recency
-// together (3 extra signals and the top recency bonus is 15), so on the same
-// edge a lower tier never passes a higher one.
 export const TIE_WEIGHTS: TieWeights = {
-  // The strongest thing the person did counts in full.
   tier: {
     bought: 100,
     frequentCommenter: 70,
@@ -40,36 +32,24 @@ export const TIE_WEIGHTS: TieWeights = {
     oneTimeLiker: 10,
     none: 0,
   },
-  // This many comments or more makes a frequent commenter.
   frequentCommentCount: 5,
-  // Each further signal adds this much: a buyer who also comments.
   extraSignal: 3,
-  // Bonus for the latest purchase or comment. The first rule that fits wins.
   recency: [
     { withinDays: 30, bonus: 6 },
     { withinDays: 90, bonus: 3 },
   ],
-  // How the person is tied to the target.
   edge: { SELF: 40, NOW: 25, COLLAB: 15, BEFORE: 5 },
-  // A 2-hop path keeps this share of its score. It is small enough that the
-  // best 2-hop path (about 155 before the cut) lands under the weakest direct
-  // path (5).
   secondHopFactor: 0.02,
 };
 
 export type Tie = {
   tier: TieTier;
-  // Everything that ties the person to the creator, strongest first.
   signals: TieTier[];
-  // ISO day of the latest purchase or comment. Likes carry no date.
   lastInteraction: string | null;
 };
 
 const MS_PER_DAY = 86_400_000;
 
-// A public collaborator has a relation that says more than the audience data
-// does ("Collabed on CutOS"). For an audience member the relation is only the
-// summary of what they bought, commented and liked.
 function isCollaborator(person: MapPerson): boolean {
   if (person.relation === null) {
     return false;
@@ -87,7 +67,6 @@ function latestInteractionDay(person: MapPerson): string | null {
     days.push(person.interactions.comments.lastDate);
   }
 
-  // ISO days sort the same as text and as dates.
   days.sort();
   return days[days.length - 1] ?? null;
 }
@@ -144,7 +123,6 @@ function recencyBonus(lastInteraction: string | null, now: Date): number {
 }
 
 export type PathScoreInput = {
-  // The tie to the person the creator knows: the middle person on a 2-hop path.
   tie: Tie;
   edgeKind: EdgeKind;
   hop: 1 | 2;

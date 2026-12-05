@@ -21,9 +21,6 @@ const STARTER_QUESTIONS = [
   "Who can get me to Notion?",
 ];
 
-// The agent checks this token on every request. The browser client refreshes
-// it, so a long chat keeps working. The client is loaded here, when a token
-// is first needed, so the page can be typed in before Supabase has downloaded.
 async function readAccessToken(): Promise<string> {
   const { createSupabaseBrowserClient } =
     await import("@/features/auth/supabase/browser");
@@ -44,8 +41,6 @@ function StatusLine(props: { testId: string; children: React.ReactNode }) {
   );
 }
 
-// A search of a saved map takes about 90ms, which would flash the status line.
-// It stays up at least this long so the step can be read.
 const LOOKING_MIN_MS = 700;
 
 function ToolCall(props: { part: EveToolPart }) {
@@ -135,7 +130,6 @@ function partKey(part: EveMessagePart, index: number): string {
   return String(index);
 }
 
-// True from the moment a question is sent until the agent shows something.
 function isWaitingForFirstPart(
   messages: readonly EveMessage[],
   isBusy: boolean,

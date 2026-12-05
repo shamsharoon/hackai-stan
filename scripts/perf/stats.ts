@@ -1,5 +1,3 @@
-// One measured thing: the middle value, the fastest and slowest run, and how
-// many runs it is from.
 export type Summary = {
   unit: "ms" | "bytes" | "count";
   runs: number;

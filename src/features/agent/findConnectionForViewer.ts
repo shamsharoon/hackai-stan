@@ -14,7 +14,6 @@ import type { DBError, NotFoundError } from "@/server/errors";
 
 const DEFAULT_GOAL: Goal = "PARTNER";
 
-// The model reads every path it is given, so it gets the best few.
 const MAX_PATHS = 5;
 
 function buildMapUrl(mapId: string, query: string, goal: Goal): string {
@@ -22,9 +21,6 @@ function buildMapUrl(mapId: string, query: string, goal: Goal): string {
   return `/maps/${encodeURIComponent(mapId)}?${params.toString()}`;
 }
 
-// What the agent's find_connection tool does. It runs the same search as the
-// map page, on the viewer's newest ready map or the demo map, and keeps only
-// what the chat shows.
 export async function findConnectionForViewer(
   viewer: Viewer,
   input: FindConnectionToolInput,

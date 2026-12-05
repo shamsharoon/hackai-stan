@@ -19,10 +19,6 @@ import type {
 
 type GrowError = DBError | NotFoundError | InputError | AutumnFailure;
 
-// Makes sure the Grow research for a no-path search has been started, and
-// returns its run. Safe to call again and again: the task is paid for once per
-// map and target. With Autumn not connected, and on the shared demo map,
-// nothing starts and Grow your network works from the map alone.
 export async function startGrow(
   input: { viewerId: string; searchId: string },
   autumn: Result<AutumnClient, NotConnectedError>,

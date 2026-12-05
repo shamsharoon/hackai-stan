@@ -1,10 +1,5 @@
 import type { AffiliationKind } from "@/features/maps/types";
 
-// What research would find for the demo audience in data/demo-audience.json,
-// keyed by email. Every person and company here is made up, except the large
-// companies, which are used only as names. People missing from this list have
-// no company found.
-
 export type DemoResearch = {
   currentRole: string | null;
   affiliations: { entityName: string; kind: AffiliationKind; role: string | null }[];
@@ -36,14 +31,12 @@ export const DEMO_AUDIENCE_RESEARCH: Record<string, DemoResearch> = {
       { entityName: "RBC", kind: "BEFORE", role: "UX Designer" },
     ],
   },
-  // For the Promote goal: a tie to a bigger creator.
   "farah.qureshi@example.com": {
     currentRole: "Creator",
     affiliations: [
       { entityName: "Maya Okafor", kind: "COLLAB", role: "Podcast guest" },
     ],
   },
-  // For the Retail goal: a tie to a local shop.
   "owen.bradley@example.com": {
     currentRole: "Store Manager",
     affiliations: [

@@ -6,11 +6,6 @@ import { InputError } from "@/server/errors";
 
 import { rowError } from "./rowError";
 
-// A Stan-shaped JSON file: a list of people, each with a name, an email or
-// handle, and what they did. See data/demo-audience.json.
-
-// Someone who only liked a post has no purchases, so a file may leave out any
-// part of interactions, or all of it.
 const jsonMemberSchema = z.object({
   name: z.string({ error: "is missing" }).trim().min(1, "is missing"),
   email: z.string().nullish(),

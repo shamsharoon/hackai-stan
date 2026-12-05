@@ -2,8 +2,6 @@ import type { z } from "zod";
 
 import { InputError } from "@/server/errors";
 
-// "Row 3: bought_amount must be a number." Names the first thing wrong with a
-// row, so the person can fix the file.
 export function rowError(rowNumber: number, error: z.ZodError): InputError {
   const issue = error.issues[0];
   const column = issue === undefined ? "" : issue.path.join(".");

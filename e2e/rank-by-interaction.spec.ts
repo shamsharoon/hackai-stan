@@ -24,8 +24,6 @@ test("a buyer ranks first and a one-time liker last, and the reasons say so", as
   );
   await expect(buyer.getByTestId("path-rank-reason")).toContainText(/buyer/i);
 
-  // Elena works at Shopify now, like the buyer. She is last because of how
-  // little she has interacted.
   const liker = pathCards(page).last();
   await expect(liker.getByTestId("path-why")).toContainText("Liked 1 post");
   await expect(liker.getByTestId("path-target")).toHaveText("Shopify · now");

@@ -11,13 +11,9 @@ import type {
 import { db } from "@/server/db/client";
 import { DBError } from "@/server/errors";
 
-// Research runs and the graph cache. finishRun also writes the run's map,
-// because a run ending and its map turning READY must happen together.
-
 export type CachedPersonRow = {
   id: string;
   keys: string[];
-  // Shape: CachedPersonData in src/features/research/cache.ts.
   data: unknown;
   fetchedAt: Date;
 };
@@ -25,23 +21,18 @@ export type CachedPersonRow = {
 export type RunFinish = {
   runId: string;
   mapId: string;
-  // The search that started the run, when one did. Its credits are kept in step.
   searchId: string | null;
   status: Exclude<RunStatus, "RUNNING">;
   message: string | null;
   rowsSaved: number;
   creditsUsed: number;
   error: string | null;
-  // True for the run that builds the map: its end makes the map READY, or
-  // FAILED when it ends badly with no one on the map.
   settlesMap: boolean;
-  // The run to start next. Its row is created here, owed a start.
   followUpKind: RunKind | null;
 };
 
 type Transaction = Prisma.TransactionClient;
 
-// Map.creditsUsed is always the sum of its runs.
 async function sumMapCredits(tx: Transaction, mapId: string): Promise<void> {
   const total = await tx.researchRun.aggregate({
     where: { mapId },
@@ -53,7 +44,6 @@ async function sumMapCredits(tx: Transaction, mapId: string): Promise<void> {
   });
 }
 
-// Search.creditsUsed is always the sum of the runs that search started.
 async function sumSearchCredits(
   tx: Transaction,
   searchId: string | null,
@@ -71,8 +61,6 @@ async function sumSearchCredits(
   });
 }
 
-// One cached person per strongest key, so two writers that both find no row
-// write the same one.
 function cachedPersonId(strongestKey: string): string {
   const hash = createHash("sha256").update(strongestKey).digest("hex");
   return `cp_${hash.slice(0, 24)}`;
@@ -92,10 +80,6 @@ export const DB_UTILS = {
     }
   },
 
-  // Makes a run that is owed a start, under an id the caller worked out from
-  // what the run is for. Many callers can ask at the same moment: one row is
-  // made, and `created` is true only for the caller that made it. Everyone
-  // else gets the run that is already there.
   async createOwedRun(input: {
     id: string;
     mapId: string;
@@ -126,7 +110,6 @@ export const DB_UTILS = {
     }
   },
 
-  // Removes a run whose task never reached Autumn, so it can be started again.
   async removeUnstartedRun(runId: string): Promise<Result<void, DBError>> {
     try {
       await db.researchRun.deleteMany({
@@ -138,7 +121,6 @@ export const DB_UTILS = {
     }
   },
 
-  // Every run of a map, oldest first.
   async listRuns(mapId: string): Promise<Result<ResearchRun[], DBError>> {
     try {
       const runs = await db.researchRun.findMany({
@@ -151,7 +133,6 @@ export const DB_UTILS = {
     }
   },
 
-  // Changes nothing once the run has finished.
   async saveRunProgress(
     run: { id: string; mapId: string; searchId: string | null },
     progress: {
@@ -175,10 +156,6 @@ export const DB_UTILS = {
     }
   },
 
-  // Ends a run once. Many callers can ask at the same moment: the update only
-  // matches a RUNNING run, so one caller wins, and only that caller's
-  // transaction settles the map and creates the follow-up run. `won` is false
-  // for everyone else.
   async finishRun(
     finish: RunFinish,
   ): Promise<Result<{ won: boolean; followUp: ResearchRun | null }, DBError>> {
@@ -228,8 +205,6 @@ export const DB_UTILS = {
     }
   },
 
-  // Takes over a run that is owed a start and that no one has touched since
-  // `staleBefore`. True for the one caller who got it.
   async claimRunStart(
     runId: string,
     staleBefore: Date,
@@ -251,8 +226,6 @@ export const DB_UTILS = {
     }
   },
 
-  // Records the Autumn task a run is on. False when the run already has one,
-  // has finished, or is gone.
   async setRunTask(
     runId: string,
     autumnTaskId: string,
@@ -268,7 +241,6 @@ export const DB_UTILS = {
     }
   },
 
-  // A map still MAPPING with no run was left behind by a start that crashed.
   async failMapThatNeverStarted(
     mapId: string,
     createdBefore: Date,
@@ -290,7 +262,6 @@ export const DB_UTILS = {
     }
   },
 
-  // Every cached person who has one of these keys, newest first.
   async findCachedPeople(
     keys: string[],
   ): Promise<Result<CachedPersonRow[], DBError>> {
@@ -308,8 +279,6 @@ export const DB_UTILS = {
     }
   },
 
-  // Writes one cached person. Pass the id of the row being refreshed, or null
-  // for a person not cached before. `keys` is strongest first.
   async saveCachedPerson(input: {
     id: string | null;
     keys: [string, ...string[]];

@@ -27,7 +27,6 @@ test("loading the Stan audience file puts buyers, commenters and likers on the m
   await startMap(page);
   await waitForMap(page);
 
-  // Priya bought, commented and liked. Elena only liked. Tobias only commented.
   const priya = personNode(page, "Priya Raman");
   await expect(priya.getByLabel("Bought")).toBeVisible();
   await expect(priya.getByLabel("Commented")).toBeVisible();

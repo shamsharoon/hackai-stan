@@ -16,7 +16,6 @@ import {
 import { db } from "@/server/db/client";
 import { DBError, NotFoundError } from "@/server/errors";
 
-// The seeded demo map has a fixed id so the seed can run again and again.
 export const DEMO_MAP_ID = "demo-map";
 
 const mapSummaryInclude = {
@@ -95,7 +94,6 @@ function toMapPerson(row: PersonRow): Result<MapPerson, DBError> {
   });
 }
 
-// A viewer can read their own maps and the demo map, nothing else.
 function readableBy(userId: string): Prisma.MapWhereInput {
   return { OR: [{ ownerId: userId }, { isDemo: true }] };
 }
@@ -107,17 +105,14 @@ export type NewMap = {
   audienceFileName: string | null;
 };
 
-// A map's progress numbers, for the screen that watches it being built.
 export type MapProgressRow = {
   map: MapSummary;
-  // Newest first.
   newestPeople: { id: string; name: string }[];
 };
 
 const NEWEST_PEOPLE_SHOWN = 5;
 
 export const DB_UTILS = {
-  // A new map starts as MAPPING and has no people yet.
   async createMap(input: NewMap): Promise<Result<{ id: string }, DBError>> {
     try {
       const row = await db.map.create({
@@ -136,7 +131,6 @@ export const DB_UTILS = {
     }
   },
 
-  // For a map that needed no research. Changes nothing unless it is MAPPING.
   async markMapReady(mapId: string): Promise<Result<void, DBError>> {
     try {
       await db.map.updateMany({
@@ -149,8 +143,6 @@ export const DB_UTILS = {
     }
   },
 
-  // Removes the map with its people, runs and searches (the schema cascades).
-  // Only the owner can, and never the demo map.
   async deleteOwnedMap(
     mapId: string,
     ownerId: string,
@@ -194,7 +186,6 @@ export const DB_UTILS = {
     }
   },
 
-  // Everyone on a map, whoever asks. Research uses it to add to saved people.
   async listPeople(mapId: string): Promise<Result<MapPerson[], DBError>> {
     try {
       const rows = await db.person.findMany({
@@ -217,7 +208,6 @@ export const DB_UTILS = {
     }
   },
 
-  // The viewer's own maps, newest first, then the demo map.
   async listMapsForViewer(
     userId: string,
   ): Promise<Result<MapSummary[], DBError>> {
@@ -272,7 +262,6 @@ export const DB_UTILS = {
     }
   },
 
-  // The viewer's newest finished map. Falls back to the demo map.
   async getLatestReadyMapForUser(
     userId: string,
   ): Promise<Result<MapSummary, DBError | NotFoundError>> {
@@ -311,10 +300,6 @@ export const DB_UTILS = {
     }
   },
 
-  // Makes one person match the input. The person is found by identityKey, and
-  // their affiliations end up as exactly the ones listed: missing ones are
-  // added, changed ones updated, and ones no longer listed removed. Saving the
-  // same input twice changes nothing the second time.
   async savePerson(
     mapId: string,
     person: PersonInput,
@@ -389,7 +374,6 @@ export const DB_UTILS = {
     }
   },
 
-  // Removes people the caller no longer lists. The seed uses this to converge.
   async removePeopleExcept(
     mapId: string,
     identityKeys: string[],

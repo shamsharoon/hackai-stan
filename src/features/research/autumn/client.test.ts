@@ -1,8 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// env is read once when the module loads, so each case sets the variables and
-// then loads a fresh copy. The error class comes from the same fresh load, or
-// instanceof would compare against a stale copy.
 async function loadClient(variables: {
   AUTUMN_API_KEY?: string;
   AUTUMN_FAKE?: string;
@@ -51,7 +48,6 @@ describe("getAutumnClient", () => {
     if (client.err) {
       throw client.val;
     }
-    // Only the fake answers without a network.
     const credits = await client.val.getCredits();
 
     expect(credits.ok).toBe(true);

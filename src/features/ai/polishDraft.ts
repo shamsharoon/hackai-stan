@@ -22,9 +22,7 @@ const polishedDraftSchema = z.object({
 export type PolishedDraft = z.infer<typeof polishedDraftSchema>;
 
 export type PolishDraftInput = {
-  // The template ask from searchPeople.
   draft: Draft;
-  // The path the ask is for.
   path: Path;
   goal: Goal;
   creatorName: string;
@@ -51,9 +49,6 @@ function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] ?? name;
 }
 
-// Every name in the ask, with the token the model sees instead.
-// A company's name gets one too: the target can be a creator, whose name the
-// account would blank out like any other person's.
 function nameTokensFor(input: PolishDraftInput): NameToken[] {
   const { draft, path, creatorName } = input;
   const tokens: NameToken[] = [
@@ -62,8 +57,6 @@ function nameTokensFor(input: PolishDraftInput): NameToken[] {
     { token: "{{ME}}", name: creatorName },
   ];
   if (path.viaPersonName !== null) {
-    // On a 2-hop path the ask goes to the person in between, and this is the
-    // person they know.
     tokens.push({ token: "{{CONTACT}}", name: path.personName });
   }
   if (path.entityName !== null) {
@@ -72,8 +65,6 @@ function nameTokensFor(input: PolishDraftInput): NameToken[] {
   return tokens;
 }
 
-// What the model reads: the goal, then the template ask. The ask is the only
-// source of facts, so the rewrite has nothing else to draw on.
 function describeAsk(input: PolishDraftInput): string {
   const { draft, goal } = input;
   return [
@@ -93,8 +84,6 @@ function countWords(text: string): number {
   return text.trim().split(/\s+/).length;
 }
 
-// Rewrites the template ask in a warmer voice with the same facts. The caller
-// keeps the template when this fails.
 export async function polishDraft(
   input: PolishDraftInput,
 ): Promise<Result<PolishedDraft, NotConnectedError | ModelError>> {
@@ -130,7 +119,6 @@ export async function polishDraft(
     subject: showNames(rewrite.subject, tokens),
     body: showNames(rewrite.body, tokens),
   };
-  // Counted with the names back in: a token is one word, a name can be two.
   if (countWords(polished.body) > MAX_WORDS) {
     return Err(new ModelError(polished, "The rewrite came back too long."));
   }

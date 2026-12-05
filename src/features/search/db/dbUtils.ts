@@ -19,7 +19,6 @@ import { DBError, NotFoundError } from "@/server/errors";
 
 export type SaveSearchInput = {
   mapId: string;
-  // Who ran it. The demo map is shared, so the map alone does not say.
   userId: string | null;
   goal: Goal;
   query: string;
@@ -29,8 +28,6 @@ export type SaveSearchInput = {
   draft: Draft | null;
 };
 
-// A saved search with the map it belongs to, so the caller can check that the
-// viewer may read that map.
 export type SavedSearch = SearchResult & { mapId: string };
 
 const savedColumnsSchema = z.object({
@@ -74,7 +71,6 @@ export const DB_UTILS = {
       if (row === null) {
         return Err(new NotFoundError("Search not found."));
       }
-      // A search with a second hop still running has no outcome yet.
       if (row.outcome === null) {
         return Err(new NotFoundError("That search has not finished yet."));
       }
@@ -94,7 +90,6 @@ export const DB_UTILS = {
         mapId: row.mapId,
         goal: row.goal,
         query: row.query,
-        // What the second hop and Grow runs this search started have cost.
         creditsUsed: row.creditsUsed,
         ...saved.data,
       });
@@ -103,7 +98,6 @@ export const DB_UTILS = {
     }
   },
 
-  // Replaces the saved ask, for example with the model's rewrite.
   async updateDraft(
     searchId: string,
     draft: Draft,

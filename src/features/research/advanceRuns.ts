@@ -27,15 +27,8 @@ import { saveSecondHopPeople } from "@/features/research/saveSecondHop";
 import type { ResearchRun, RunKind } from "@/features/research/types";
 import type { DBError } from "@/server/errors";
 
-// Moves a map's research forward by one step. The progress screen calls this on
-// every poll, so there is no background worker. Every step is worked out from
-// what is saved and from what Autumn says right now, so it is safe to call from
-// two tabs at once and after a crash at any point.
-
 type AdvanceError = DBError | AutumnFailure;
 
-// How long the caller that finished a run has to send the follow-up before
-// another caller may take over. Longer than three Autumn request timeouts.
 const START_LEASE_MS = 2 * 60_000;
 const MAX_MESSAGE_LENGTH = 140;
 const NEVER_STARTED_REASON = "Mapping did not start. Try again.";
@@ -44,27 +37,17 @@ const TOOK_TOO_LONG_REASON =
   "Autumn took too long, so the research was stopped.";
 
 type RunStep = {
-  // Saves what a finished turn found. Returns how many people it saved.
   saveRows(
     run: ResearchRun,
     rows: AutumnRow[],
     now: Date,
   ): Promise<Result<number, DBError>>;
-  // True for the run that builds the map. When it ends, the map becomes READY,
-  // or FAILED if it ended badly with no one on the map.
   settlesMap: boolean;
-  // The run that follows a good finish, as a new turn on the same Autumn task.
   followUp: RunKind | null;
-  // For a run that is itself a follow-up: what to tell Autumn, and a column
-  // that turn adds. The column is how a retry sees the message already arrived.
   continueWith: { message: () => string; addsColumn: string } | null;
-  // A run still working after this long is stopped and failed. Null for a run
-  // that may take as long as it needs.
   timeoutMs: number | null;
 };
 
-// One entry per kind of run. To add a kind, add its entry: what to save when
-// Autumn is done and what follows.
 const RUN_STEPS: Record<RunKind, RunStep> = {
   MAP_RESEARCH: {
     saveRows: (run, rows, now) => saveMapPeople(run, rows, false, now),
@@ -80,8 +63,6 @@ const RUN_STEPS: Record<RunKind, RunStep> = {
     continueWith: { message: buildPastJobs, addsColumn: "past_company_1" },
     timeoutMs: null,
   },
-  // Started by startRunOnce, with a task of its own. Someone watches these
-  // from a search panel, so they have a time limit.
   SECOND_HOP: {
     saveRows: saveSecondHopPeople,
     settlesMap: false,
@@ -98,8 +79,6 @@ const RUN_STEPS: Record<RunKind, RunStep> = {
   },
 };
 
-// Someone in the audience can also turn up as a public collaborator, under the
-// same key. They stay one person, who keeps what the audience data says.
 function joinSamePeople(
   people: PersonInput[],
   known: PersonInput[],
@@ -129,10 +108,6 @@ function joinSamePeople(
   return [...byKey.values()];
 }
 
-// Map research and past jobs read the same rows of the same task, so one
-// function saves both. Each person is built from their audience data plus
-// their row, never from what an earlier pass saved, so saving twice gives the
-// same person.
 async function saveMapPeople(
   run: ResearchRun,
   rows: AutumnRow[],
@@ -144,7 +119,6 @@ async function saveMapPeople(
     return Err(saved.val);
   }
 
-  // People served from the cache were left out of the task, so no row is theirs.
   const audience: PersonInput[] = [];
   for (const person of saved.val) {
     if (isAudiencePerson(person) && !person.cached) {
@@ -167,8 +141,6 @@ async function saveMapPeople(
   return Ok(people.length);
 }
 
-// The run a follow-up of this kind continues: the newest finished run whose
-// step names this kind as its follow-up.
 function findSource(
   kind: RunKind,
   runs: ResearchRun[],
@@ -194,7 +166,6 @@ function creditsBefore(run: ResearchRun, runs: ResearchRun[]): number {
   return total;
 }
 
-// True when asking again cannot work: Autumn refused the request itself.
 function isPermanent(failure: AutumnFailure): boolean {
   return failure instanceof AutumnError && !failure.retryable;
 }
@@ -246,9 +217,6 @@ async function failRun(
   return Ok.EMPTY;
 }
 
-// Sends an owed run's message to Autumn and records the task to poll. Only a
-// caller that holds the run may call this: the one that just created it, or
-// one that claimed it after the lease ran out.
 async function sendFollowUp(
   autumn: AutumnClient,
   run: ResearchRun,
@@ -265,13 +233,11 @@ async function sendFollowUp(
   );
   if (continued.err) {
     if (!isPermanent(continued.val)) {
-      // The run stays owed. A later call retries once the lease runs out.
       return Err(continued.val);
     }
     return failRun(run, step, continued.val.message, 0);
   }
 
-  // Autumn keeps the task id on a follow-up. The fake returns a new one.
   const recorded = await RESEARCH_DB.setRunTask(run.id, continued.val.taskId);
   if (recorded.err) {
     return Err(recorded.val);
@@ -280,8 +246,6 @@ async function sendFollowUp(
     return Ok.EMPTY;
   }
 
-  // The run did not take the task. If the map was deleted while the message
-  // was on its way, nothing will ever read this turn, so stop paying for it.
   const remaining = await RESEARCH_DB.listRuns(run.mapId);
   if (remaining.err) {
     return Err(remaining.val);
@@ -292,10 +256,6 @@ async function sendFollowUp(
   return Ok.EMPTY;
 }
 
-// A run with no task id is owed a start. The caller that created it sends the
-// follow-up right away, so this only acts when that caller crashed or failed:
-// once the lease has run out, it checks whether the message reached Autumn
-// before sending it again, because a second message costs credits.
 async function startOwedRun(
   autumn: AutumnClient,
   run: ResearchRun,
@@ -305,9 +265,6 @@ async function startOwedRun(
 ): Promise<Result<void, AdvanceError>> {
   const staleBefore = new Date(now.getTime() - START_LEASE_MS);
   if (step.continueWith === null) {
-    // This kind starts a task of its own, and the caller that made the run is
-    // doing that now. If that caller is gone, no one can tell whether the task
-    // reached Autumn, so the run fails instead of being paid for twice.
     if (run.updatedAt >= staleBefore) {
       return Ok.EMPTY;
     }
@@ -327,7 +284,6 @@ async function startOwedRun(
   if (state.err) {
     return Err(state.val);
   }
-  // The earlier turn completed, so anything else means a newer turn exists.
   let alreadySent = state.val.state !== "completed";
   if (!alreadySent) {
     const page = await autumn.getRows(sourceTaskId, null);
@@ -381,7 +337,6 @@ async function advanceRun(
   if (!status.done) {
     const runningForMs = now.getTime() - run.createdAt.getTime();
     if (step.timeoutMs !== null && runningForMs > step.timeoutMs) {
-      // No one is going to wait for the rest, so stop paying for it.
       await autumn.stopTask(taskId);
       return failRun(run, step, TOOK_TOO_LONG_REASON, creditsUsed);
     }

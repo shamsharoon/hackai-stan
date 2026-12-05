@@ -21,23 +21,14 @@ import { CONNECTIONS } from "../../../../prisma/seed-data/demo-connections";
 import "./demo.css";
 import "./map-demo.css";
 
-// The product on real data, ported from the team slides. A search is typed, the
-// map lights the path from you, through someone you know, to the target. A card
-// says why, with the source, and the ask is drafted. Then the search clears and
-// the next one runs: a company, a plain question, and a two-hop example.
-
 type Search = {
   company: string;
-  // What gets typed. Defaults to the company. A plain question shows you can just ask.
   typed?: string;
   people: string[];
   why: string[];
   source: string;
   ask: string;
-  // Someone the person you know knows. Drawn dashed, because it is an example of
-  // what a second hop finds, not part of the test data.
   hop?: { name: string; why: string };
-  // Where the target sits on the map: level with you, or higher up.
   high?: boolean;
 };
 
@@ -74,9 +65,6 @@ function typedFor(search: Search) {
   return search.typed ?? search.company;
 }
 
-// Where things sit on the map: you on the left, the people you know on an arc,
-// the target on the right. The phone layout draws the same map smaller, and
-// names only the people on the path.
 type MapShape = {
   width: number;
   height: number;
@@ -86,11 +74,8 @@ type MapShape = {
   targetX: number;
   targetHighY: number;
   labelEveryone: boolean;
-  // The second-hop person, and where the target sits when a path runs through them.
   hop: { x: number; y: number; labelled: boolean };
   hopTarget: { x: number; y: number };
-  // Desktop leaves the hop sideways, toward the target. A phone has no room to
-  // its right, so the path turns down to a target under the hop.
   hopExit: "side" | "below";
 };
 
@@ -140,7 +125,6 @@ function placePeople(shape: MapShape): Placed[] {
   return placed;
 }
 
-// The sidebar lists the first few people. The rest run off the bottom of the window.
 const LISTED_PEOPLE = CONNECTIONS.slice(0, 7);
 
 const WIDE_PEOPLE = placePeople(WIDE_MAP);
@@ -184,8 +168,6 @@ const POSTER: State = {
   ask: true,
 };
 
-// One search: type, the path draws, the card, the ask, hold. Then the search is
-// cleared, which takes the ask, the card and the lit path with it.
 async function runSearch(act: Act<State>, index: number, search: Search) {
   await act.wait(700);
   await act.type("typed", typedFor(search), {
@@ -193,7 +175,6 @@ async function runSearch(act: Act<State>, index: number, search: Search) {
   });
   await act.wait(250);
   await act.set({ searched: true });
-  // The card comes in while the path is still drawing, so the sidebar is never empty.
   await act.wait(260);
   await act.set({ card: true });
   await act.wait(800);
@@ -203,7 +184,6 @@ async function runSearch(act: Act<State>, index: number, search: Search) {
   await act.wait(80);
   await act.set({ card: false, typed: "", searched: false });
   await act.wait(520);
-  // The card is hidden now, so its words can change unseen.
   await act.snap({ search: (index + 1) % SEARCHES.length });
 }
 
@@ -241,7 +221,6 @@ function SearchField({ state }: { state: State }) {
   );
 }
 
-// What the sidebar shows before a search: the size of the network and the people in it.
 function NetworkList({ shown }: { shown: boolean }) {
   return (
     <div className="wp-in wpm-idle" data-on={shown}>
@@ -325,7 +304,6 @@ function DraftAsk({ search, shown }: { search: Search; shown: boolean }) {
   );
 }
 
-// The network list and the result share one cell, so one fades out where the other fades in.
 function Results({ state, search }: { state: State; search: Search }) {
   return (
     <div className="wpm-slot">
@@ -449,8 +427,6 @@ function Graph({
   );
 }
 
-// The two dashed legs of a two-hop path: the person you know to the hop, then
-// the hop to the target.
 function HopLegs({
   person,
   target,
@@ -503,7 +479,6 @@ function HopLegs({
   );
 }
 
-// The lit path for one search: you to each person, then on to the target, through the hop if there is one.
 function PathLines({
   search,
   shape,
@@ -549,7 +524,6 @@ function PathLines({
   );
 }
 
-// Desktop: the search and its result in the sidebar, the map beside them.
 function WideWindow({ state, search }: { state: State; search: Search }) {
   return (
     <Window
@@ -573,7 +547,6 @@ function WideWindow({ state, search }: { state: State; search: Search }) {
   );
 }
 
-// Phone: one column in the order the story happens. Search, map, why, ask.
 function CompactWindow({ state, search }: { state: State; search: Search }) {
   return (
     <Window className="wpm-win" title="Warm Path">

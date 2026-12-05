@@ -1,8 +1,3 @@
-// Autumn's real output for one teammate (task run 2026-12-01, 15 rows, all checked as right).
-// Past employers came from a follow-up on the same task. LinkedIn is a channel for everyone
-// Autumn found a LinkedIn profile for (13 of 15): it is where the work history came from.
-// Names are shortened to a first name and last initial because this page is public.
-
 type Channel = "Devpost" | "GitHub" | "LinkedIn"
 
 type Connection = {
@@ -11,7 +6,6 @@ type Connection = {
   company: string
   source: string
   channels: Channel[]
-  // Earlier employers from a second Autumn pass (LinkedIn histories), trimmed to the notable ones.
   before: string[]
 }
 

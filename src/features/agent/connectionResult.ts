@@ -3,10 +3,6 @@ import { z } from "zod";
 import { goalSchema, personSourceSchema } from "@/features/maps/types";
 import { searchOutcomeSchema, targetSchema } from "@/features/search/schema";
 
-// The contract of the agent's find_connection tool. The tool returns
-// ConnectionResult, and the chat page parses the tool output with the same
-// schema before it draws a path card.
-
 export const FIND_CONNECTION_TOOL = "find_connection";
 
 export const findConnectionToolInputSchema = z.object({
@@ -26,9 +22,7 @@ export type FindConnectionToolInput = z.infer<
 >;
 
 export const connectionPathSchema = z.object({
-  // The person tied to the target.
   person: z.string(),
-  // Set on a 2-hop path: the person the creator knows, who knows `person`.
   via: z.string().nullable(),
   hop: z.union([z.literal(1), z.literal(2)]),
   why: z.string(),
@@ -49,11 +43,8 @@ export const connectionResultSchema = z.object({
   goal: goalSchema,
   target: targetSchema,
   outcome: searchOutcomeSchema,
-  // Best path first. Empty when outcome is "none".
   paths: z.array(connectionPathSchema),
-  // The ask to the first person on the best path.
   draft: connectionDraftSchema.nullable(),
-  // The map page with this search lit.
   mapUrl: z.string(),
 });
 export type ConnectionResult = z.infer<typeof connectionResultSchema>;

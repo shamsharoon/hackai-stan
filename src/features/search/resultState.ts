@@ -1,13 +1,8 @@
 import type { Draft, Path, SearchResult } from "@/features/search/schema";
 import type { RouterOutputs } from "@/trpc/react";
 
-// The state of one search result on the map page: which path is in focus and
-// what each path's ask says right now.
-
 type PageSearch = RouterOutputs["search"]["run"];
 
-// Where the words in an ask came from. Once the creator types, the model's
-// rewrite never replaces them.
 export type AskOrigin = "template" | "polished" | "edited";
 
 export type Ask = {
@@ -18,13 +13,9 @@ export type Ask = {
 
 export type ResultState = {
   search: SearchResult;
-  // Who each ask goes to and how to reach them, keyed by the path's personId.
   drafts: Record<string, Draft>;
-  // The words on screen for each path, keyed the same way.
   asks: Record<string, Ask>;
-  // The path lit strongest on the map and shown in the ask. Null with no path.
   activePersonId: string | null;
-  // From pressing Search to having the result.
   tookMs: number;
 };
 
@@ -86,8 +77,6 @@ export function resultReducer(
     return { ...state, asks: { ...state.asks, [action.personId]: edited } };
   }
 
-  // The model rewrites the top path's ask. A rewrite for an older search, or
-  // one that lands after the creator started typing, is dropped.
   const topPersonId = state.search.paths[0]?.personId;
   if (topPersonId === undefined) {
     return state;

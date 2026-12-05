@@ -1,6 +1,3 @@
-// Keys that decide when two records are the same thing. Every writer and every
-// search uses these, so "Shopify", "shopify " and "Shopify Inc." meet in one place.
-
 const COMPANY_SUFFIXES = [
   "inc",
   "incorporated",
@@ -40,7 +37,6 @@ function normaliseUrl(url: string): string {
   return withoutProtocol.replace(/^www\./, "").replace(/\/+$/, "");
 }
 
-// Every key a person can be found by, strongest first. The graph cache stores all of them.
 export function toIdentityKeys(input: IdentityInput): string[] {
   const keys: string[] = [];
 
@@ -59,7 +55,6 @@ export function toIdentityKeys(input: IdentityInput): string[] {
   return keys;
 }
 
-// The one key a person is saved under inside a map.
 export function toIdentityKey(input: IdentityInput): string {
   const keys = toIdentityKeys(input);
   const strongest = keys[0];

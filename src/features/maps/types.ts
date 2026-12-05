@@ -1,8 +1,5 @@
 import { z } from "zod";
 
-// Shared domain shapes for a map and the people on it. The JSON columns on
-// Person are parsed with these schemas in db/dbUtils.ts, so callers get typed data.
-
 export const goalSchema = z.enum(["PROMOTE", "PARTNER", "RETAIL"]);
 export type Goal = z.infer<typeof goalSchema>;
 
@@ -15,7 +12,6 @@ export type PersonKind = z.infer<typeof personKindSchema>;
 export const affiliationKindSchema = z.enum(["NOW", "BEFORE", "COLLAB"]);
 export type AffiliationKind = z.infer<typeof affiliationKindSchema>;
 
-// What an audience member did, from Stan's data. Dates are ISO days ("2026-10-28").
 export const interactionsSchema = z.object({
   bought: z.array(
     z.object({
@@ -35,14 +31,12 @@ export const NO_INTERACTIONS: Interactions = {
   likes: null,
 };
 
-// Where a fact about a person was found. The label is the source name ("Devpost").
 export const personSourceSchema = z.object({
   label: z.string(),
   url: z.url(),
 });
 export type PersonSource = z.infer<typeof personSourceSchema>;
 
-// For a TO_MEET person: what to do first, and the words to use.
 export const suggestionSchema = z.object({
   action: z.string(),
   url: z.url().nullable(),
@@ -104,9 +98,6 @@ export type MapWithPeople = {
   people: MapPerson[];
 };
 
-// What a writer passes to DB_UTILS.savePerson. The saved person ends up with
-// exactly these affiliations, matched by (entity, kind), so pass the full list
-// every time. Saving the same person twice changes nothing.
 export type AffiliationInput = {
   entityName: string;
   kind: AffiliationKind;
@@ -134,8 +125,6 @@ export type PersonInput = {
   affiliations: AffiliationInput[];
 };
 
-// One row of Stan audience data. data/demo-audience.json is a list of these, and
-// data/demo-audience.csv is the same list with flat columns.
 export const audienceMemberSchema = z.object({
   name: z.string(),
   email: z.string().nullable(),

@@ -5,7 +5,6 @@ import { pathCards, searchFor } from "./search-helpers";
 
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
-// The subject and body a mailto link would open the mail app with.
 function readMailto(href: string): {
   to: string;
   subject: string | null;
@@ -31,14 +30,12 @@ test("the ask can be copied, opened as an email, and the person's profile opened
   expect(subject).toContain("Notion");
   expect(body).toContain("Hi Priya");
 
-  // Copy says so in place, and the clipboard holds the subject and the body.
   const copy = page.getByTestId("ask-copy");
   await copy.click();
   await expect(copy).toHaveText("Copied");
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toBe(`${subject}\n\n${body}`);
 
-  // Open email is a mailto link to the person, with the ask filled in.
   const emailHref = await page.getByTestId("ask-email").getAttribute("href");
   expect(emailHref).toMatch(/^mailto:/);
   const mail = readMailto(emailHref ?? "");
@@ -46,7 +43,6 @@ test("the ask can be copied, opened as an email, and the person's profile opened
   expect(mail.subject).toBe(subject);
   expect(mail.body).toBe(body);
 
-  // Open profile goes to their public profile in a new tab.
   const profile = page.getByTestId("ask-profile");
   await expect(profile).toHaveAttribute("href", /^https?:\/\/.*priya-raman/);
   await expect(profile).toHaveAttribute("target", "_blank");
@@ -78,7 +74,6 @@ test("a person with no public profile says so instead of offering the link", asy
   await openDemoMap(page);
   await searchFor(page, "Notion");
 
-  // Jonathan was found through a collab, with no profile link saved.
   await pathCards(page).nth(1).getByTestId("path-pick").click();
 
   await expect(page.getByTestId("ask-to")).toHaveText("Jonathan M.");

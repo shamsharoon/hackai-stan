@@ -14,11 +14,6 @@ import { mergeResearch } from "@/features/research/autumn/tasks";
 import { DB_UTILS, type CachedPersonRow } from "@/features/research/db/dbUtils";
 import type { DBError } from "@/server/errors";
 
-// The graph cache: what research found out about a person, saved once and
-// shared by every map. It holds public facts only. How a creator knows the
-// person (the relation, what they bought, the page that shows the connection)
-// stays on that creator's map.
-
 const MS_PER_DAY = 86_400_000;
 
 export const cachedPersonDataSchema = z.object({
@@ -34,8 +29,6 @@ export const cachedPersonDataSchema = z.object({
       sourceUrl: z.string().nullable(),
     }),
   ),
-  // False until the past-jobs pass has looked this person up. A map only
-  // reuses a person whose past jobs were checked, or it would never get them.
   pastJobsChecked: z.boolean(),
 });
 export type CachedPersonData = z.infer<typeof cachedPersonDataSchema>;
@@ -53,8 +46,6 @@ function memberKeys(member: AudienceMember): string[] {
   return toIdentityKeys({ ...member, profileLinks: [] });
 }
 
-// Keeps the sources that back a public fact. The page that shows how the
-// creator knows the person is dropped, unless it also shows their job.
 function toCachedData(
   person: PersonInput,
   pastJobsChecked: boolean,
@@ -76,8 +67,6 @@ function toCachedData(
   };
 }
 
-// For each audience member, the cached research that can stand in for an
-// Autumn lookup, keyed by position in `members`. One query for the whole list.
 export async function findCachedResearch(
   members: AudienceMember[],
   now: Date,
@@ -95,7 +84,6 @@ export async function findCachedResearch(
   const found = new Map<number, CachedPersonData>();
   for (const [index, member] of members.entries()) {
     const keys = memberKeys(member);
-    // Rows come newest first, so the first usable one is the newest.
     for (const row of rows.val) {
       if (!sharesKey(row, keys) || !isFresh(row, now)) {
         continue;
@@ -110,7 +98,6 @@ export async function findCachedResearch(
   return Ok(found);
 }
 
-// An audience member with cached research added, marked as cached.
 export function applyCachedResearch(
   known: PersonInput,
   cached: CachedPersonData,
@@ -128,8 +115,6 @@ export function applyCachedResearch(
   return { ...mergeResearch(known, found), cached: true };
 }
 
-// Saves or refreshes what research found about one person. A person with no
-// email, handle or profile link has nothing to be found by, so is not cached.
 export async function rememberResearch(
   person: PersonInput,
   pastJobsChecked: boolean,
@@ -149,7 +134,6 @@ export async function rememberResearch(
 
   if (existing !== undefined && !pastJobsChecked && isFresh(existing, now)) {
     const data = cachedPersonDataSchema.safeParse(existing.data);
-    // A first pass on another map must not wipe past jobs that are still fresh.
     if (data.success && data.data.pastJobsChecked) {
       return Ok.EMPTY;
     }

@@ -16,8 +16,6 @@ import type { SearchResult } from "@/features/search/schema";
 
 type SearchAgain = (query: string, goal: Goal) => void;
 
-// A search nobody on the map can answer. It looks one step further, live, and
-// when that finds no one it hands over to Grow your network.
 function NoPathForSearch(props: {
   map: MapSummary;
   search: SearchResult;
@@ -28,14 +26,11 @@ function NoPathForSearch(props: {
   const hop = useSecondHop({
     mapId: map.id,
     searchId: search.searchId,
-    // The new person is saved, so the same search now finds the path.
     onPathFound: () => {
       onSearchAgain(search.query, search.goal);
     },
   });
 
-  // A hop that found no one still cost credits. Reading the page again shows
-  // them in the map's total.
   const router = useRouter();
   const spentWithoutPath =
     hop.view.state === "empty" || hop.view.state === "failed";
@@ -67,14 +62,10 @@ function NoPathForSearch(props: {
   );
 }
 
-// Shown in place of the paths when a search finds none, and before any search
-// on a map too small to have many.
 export function NoPathPanel(props: {
   map: MapSummary;
   people: MapPerson[];
-  // Null when the map is small and nothing has been searched yet.
   search: SearchResult | null;
-  // Called when a second hop put a path on the map, to show it.
   onSearchAgain: SearchAgain;
 }) {
   const { map, people, search, onSearchAgain } = props;

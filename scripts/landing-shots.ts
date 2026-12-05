@@ -1,8 +1,3 @@
-// Screenshots of the landing page for a design check. Start the app with
-// scripts/dev-agent.sh first, then:
-//   pnpm exec tsx scripts/landing-shots.ts
-// Images land in .logs/landing/: the full page at 1440 and 390 wide, the same
-// with reduced motion, and each demo at a few moments of its loop.
 import { mkdir, readFile } from "node:fs/promises";
 
 import { chromium, type Page } from "@playwright/test";
@@ -15,8 +10,6 @@ const SIZES = [
   { label: "390", width: 390, height: 844 },
 ];
 
-// Each demo, where it sits, and the moments of its loop worth a look
-// (milliseconds after it scrolls into view).
 const DEMOS = [
   { name: "map", selector: ".wp-map", moments: [300, 2800, 9500, 15500] },
   { name: "pipeline", selector: ".wp-pipe", moments: [1800, 3600, 6500] },
@@ -24,7 +17,6 @@ const DEMOS = [
   { name: "network", selector: ".wp-graph", moments: [2200, 4200, 7500] },
 ];
 
-// Demos below the fold load when scrolled near, so walk the page once.
 async function loadWholePage(page: Page): Promise<void> {
   const height = await page.evaluate(() => document.body.scrollHeight);
   for (let y = 0; y < height; y += 500) {
@@ -48,7 +40,6 @@ async function shootFullPage(page: Page, name: string): Promise<void> {
 
 async function shootDemoMoments(page: Page, label: string): Promise<void> {
   for (const demo of DEMOS) {
-    // A fresh load, so every demo is filmed from the start of its loop.
     await page.goto("/");
     await page.waitForLoadState("networkidle");
     await loadWholePage(page);
@@ -67,8 +58,6 @@ async function shootDemoMoments(page: Page, label: string): Promise<void> {
   }
 }
 
-// The controls: keyboard focus on the header, the hover on the closing button,
-// and that the button lands the cursor in the email field.
 async function shootControls(page: Page, label: string): Promise<void> {
   await page.goto("/");
   await page.waitForLoadState("networkidle");

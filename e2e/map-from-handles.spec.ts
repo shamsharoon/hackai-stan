@@ -29,7 +29,6 @@ test("pasting a public link maps the network with live progress", async ({
 
   const mapId = await startMap(page);
 
-  // The source being read, people found so far, and credits used.
   await expect(page.getByTestId("map-progress")).toBeVisible();
   await expect(page.getByTestId("progress-message")).toContainText("Reading ");
   await expect
@@ -40,7 +39,6 @@ test("pasting a public link maps the network with live progress", async ({
     .toBeGreaterThan(0);
   const creditsMidRun = await readNumber(page.getByTestId("progress-credits"));
 
-  // Then the map, with real rows on it.
   await waitForMap(page);
   await expect(page.getByTestId("map-node-person")).toHaveCount(15);
   await expect(page.getByTestId("map-node-source").first()).toBeVisible();
@@ -99,7 +97,6 @@ test("when Autumn runs out of credits mid-run, the map says why", async ({
 }) => {
   await signIn(page, uniqueEmail("handles-fail"));
   await page.goto("/maps/new");
-  // The fake fails a map whose link has "autumn-fails" in it.
   await addLink(page, "https://github.com/autumn-fails");
   await startMap(page);
   await expect(page.getByTestId("map-progress")).toBeVisible();

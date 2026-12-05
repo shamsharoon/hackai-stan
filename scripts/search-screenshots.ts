@@ -1,7 +1,3 @@
-// Takes screenshots of the map page in each search state, at desktop and phone
-// width, for a design check. Start the app with scripts/dev-agent.sh first, then:
-//   pnpm exec tsx scripts/search-screenshots.ts
-// Images land in .logs/search/. Signs in through the dev link in .logs/dev.log.
 import { randomBytes } from "node:crypto";
 import { mkdir, readFile } from "node:fs/promises";
 
@@ -13,11 +9,8 @@ const baseURL = (await readFile(".logs/dev.url", "utf8")).trim();
 
 type Shot = {
   name: string;
-  // Added to the map's address. A search runs when it has ?q=.
   address: string;
-  // What must be on screen before the picture is taken.
   waitFor: string;
-  // A person to click on the map first, for the detail panel.
   clickPerson?: string;
 };
 
@@ -82,7 +75,6 @@ for (const size of SIZES) {
     deviceScaleFactor: 2,
   });
   const page = await context.newPage();
-  // A sign-in link works once, so each size signs in as its own user.
   await signIn(page);
 
   for (const shot of SHOTS) {
@@ -96,11 +88,9 @@ for (const size of SIZES) {
         .click();
     }
     await page.getByTestId(shot.waitFor).waitFor();
-    // Lets the map finish scrolling the lit path into view.
     await page.waitForTimeout(700);
 
     const path = `${OUT_DIR}/${shot.name}-${size.label}.png`;
-    // The desktop page fits one window. The phone page is one long column.
     await page.screenshot({ path, fullPage: size.width < 1280 });
     console.log(path);
   }

@@ -7,9 +7,6 @@ import { InputError } from "@/server/errors";
 
 import { rowError } from "./rowError";
 
-// A Stan-shaped CSV file: one person per row with flat columns. See
-// data/demo-audience.csv. An empty cell means "did not do that".
-
 const text = z
   .string()
   .optional()
@@ -92,7 +89,6 @@ export function parseAudienceCsv(
 
   const members: AudienceMember[] = [];
   for (const [index, raw] of parsed.data.entries()) {
-    // Row 1 is the header, the way a spreadsheet numbers it.
     const rowNumber = index + 2;
     const row = csvRowSchema.safeParse(raw);
     if (!row.success) {

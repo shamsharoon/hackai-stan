@@ -24,20 +24,12 @@ import type {
   NotFoundError,
 } from "@/server/errors";
 
-// Why a search gets no second hop. The panel says so and goes to Grow your
-// network.
 export type SecondHopSkipReason =
-  | "not_connected"
-  // The demo map is shared by everyone, so nobody may add people to it or
-  // spend credits on it.
-  | "demo_map"
-  | "small_network";
+  "not_connected" | "demo_map" | "small_network";
 
-// Where the second hop for a search stands. The panel shows exactly this.
 export type SecondHopState =
   | { state: "skipped"; reason: SecondHopSkipReason }
   | { state: "running"; run: RunProgress; picks: SecondHopPick[] }
-  // The map now has a path to the target: run the search again to see it.
   | { state: "found" }
   | { state: "empty"; creditsUsed: number }
   | { state: "failed"; reason: string; creditsUsed: number };
@@ -46,8 +38,6 @@ type SecondHopError = DBError | NotFoundError | InputError | AutumnFailure;
 
 const FAILED_REASON = "The second hop could not finish.";
 
-// True when searching the map as it is now finds a path. Both the words that
-// were typed and the target they were read as are tried, like the search does.
 function hasPathNow(people: MapPerson[], search: SavedSearch): boolean {
   for (const query of [search.query, search.target.name]) {
     const found = searchPeople({
@@ -63,9 +53,6 @@ function hasPathNow(people: MapPerson[], search: SavedSearch): boolean {
   return false;
 }
 
-// Makes sure the second hop for a no-path search has been started, and says
-// where it stands. Safe to call again and again, from any tab: the task is
-// paid for once per map and target, and every later call reads that one run.
 export async function startSecondHop(
   input: { viewerId: string; searchId: string },
   autumn: Result<AutumnClient, NotConnectedError>,
@@ -117,7 +104,6 @@ export async function startSecondHop(
     });
   }
 
-  // The run saved its people before it finished, so read the map again.
   const peopleNow = await MAPS_DB.listPeople(map.id);
   if (peopleNow.err) {
     return Err(peopleNow.val);

@@ -14,10 +14,6 @@ import SuperJSON from "superjson";
 import type { AppRouter } from "@/server/api/root";
 import { createQueryClient } from "./query-client";
 
-// In a client component:
-//   const trpc = useTRPC();
-//   const maps = useQuery(trpc.maps.list.queryOptions());
-//   const signOut = useMutation(trpc.auth.signOut.mutationOptions());
 export const { TRPCProvider, useTRPC } = createTRPCContext<AppRouter>();
 
 export type RouterInputs = inferRouterInputs<AppRouter>;
@@ -42,7 +38,6 @@ export function TRPCReactProvider(props: { children: React.ReactNode }) {
       links: [
         httpBatchStreamLink({
           transformer: SuperJSON,
-          // Queries only run in the browser, so a relative URL is enough.
           url: "/api/trpc",
         }),
       ],

@@ -118,7 +118,6 @@ describe("the fake Autumn client", () => {
       done: true,
       error: null,
     });
-    // 14 audience members and the 15 public connections in the seed data.
     expect(atEnd.rows).toBe(29);
     expect(rowsAtEnd).toHaveLength(29);
   });
@@ -190,7 +189,6 @@ describe("the fake Autumn client", () => {
       ],
     });
 
-    // The seed data has no company for this connection.
     expect(people.get("name:devin-g")?.person.affiliations).toEqual([]);
   });
 
@@ -276,7 +274,6 @@ describe("the fake Autumn client", () => {
       { entityName: "RBC", kind: "BEFORE" },
     ]);
 
-    // The follow-up changes rows in place, so the same people come back.
     expect(parsePeople(rowsAfter).size).toBe(29);
   });
 

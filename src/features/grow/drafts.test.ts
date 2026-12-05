@@ -11,7 +11,6 @@ function comment(name: string, action: string, product: string | null = null) {
 }
 
 describe("the drafted comment", () => {
-  // The three actions a real Grow run for Vercel returned on 2026-12-05.
   it("names the post the action points at, said to the person", () => {
     expect(
       comment(

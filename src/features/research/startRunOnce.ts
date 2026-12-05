@@ -14,26 +14,18 @@ import { NotFoundError, type DBError } from "@/server/errors";
 
 export type StartRunOnceInput = {
   mapId: string;
-  // The search that asked. A later search for the same target gets the same run.
   searchId: string;
   kind: RunKind;
   targetName: string;
   task: AutumnStartInput;
 };
 
-// A map pays for one run of each kind per target. The id is worked out from
-// those three, so the database itself refuses a second row: a second click, a
-// second tab and a search repeated after a refresh all land on the first run.
 function onceRunId(mapId: string, kind: RunKind, targetName: string): string {
   const key = [mapId, kind, toEntityKey(targetName)].join(":");
   const hash = createHash("sha256").update(key).digest("hex");
   return `run_${hash.slice(0, 24)}`;
 }
 
-// Starts a paid research task once. The run row is made first, with no task:
-// only the caller that made it asks Autumn, and everyone else gets that run
-// back as it stands, running or finished. When Autumn refuses, the row is
-// removed and the reason comes back, so a later try can start it.
 export async function startRunOnce(
   input: StartRunOnceInput,
   autumn: AutumnClient,
@@ -66,9 +58,6 @@ export async function startRunOnce(
     return Ok({ ...claimed.val.run, autumnTaskId: started.val.taskId });
   }
 
-  // The run ended or went away while the task was being made (the map was
-  // deleted, or the start took longer than the lease). Nothing will read the
-  // task, so stop paying for it.
   await autumn.stopTask(started.val.taskId);
   const current = await RESEARCH_DB.findRun(runId);
   if (current.err) {

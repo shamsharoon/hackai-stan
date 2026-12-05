@@ -12,26 +12,16 @@ import { AutumnError } from "./errors";
 import { toAutumnRow, type RawAutumnRow } from "./rows";
 import { readTaskInput, taskInputSchema, type TaskInput } from "./tasks";
 
-// A stand-in for Autumn with no network, for browser tests and keyless demos.
-// It keeps nothing in memory. A task id is the task itself: its input, which
-// turn it is on and when that turn started. State is worked out from the clock,
-// so a task survives a server restart and reads the same from any tab.
-
 const DEFAULT_TURN_MS = 6_000;
-// The share of a turn spent waiting before work starts.
 const QUEUED_SHARE = 0.05;
-// Close to what one row cost on the real API (magpie tier, December 2026).
 const CREDITS_TO_START = 2;
 const CREDITS_PER_ROW = 3;
 const CREDITS_PER_PAST_JOBS_ROW = 3;
 const ID_PREFIX = "fake_";
-// A creator link with this in it makes the map research turn fail half way,
-// out of credits, so the failure screens can be tested.
 const FAILING_LINK_MARK = "autumn-fails";
 const FAILS_AT_SHARE = 0.5;
 
 export type FakeAutumnOptions = {
-  // Unit tests pass a clock they control.
   now?: () => number;
   turnMs?: number;
 };
@@ -39,7 +29,6 @@ export type FakeAutumnOptions = {
 const fakeTaskSchema = z.object({
   input: taskInputSchema,
   turn: z.enum(["first", "past_jobs"]),
-  // When this turn started, in milliseconds.
   startedAt: z.number(),
 });
 type FakeTask = z.infer<typeof fakeTaskSchema>;
@@ -48,9 +37,7 @@ type Cells = Record<string, string | null>;
 
 type FakeRow = {
   cells: Cells;
-  // The columns the past-jobs follow-up adds.
   pastJobs: Cells;
-  // The message shown while this row is the one being worked on.
   working: string;
 };
 
@@ -115,7 +102,6 @@ function withoutProtocol(url: string): string {
     .replace(/\/+$/, "");
 }
 
-// Up to three past employers, as the columns the follow-up adds.
 function pastJobCells(
   jobs: { company: string; role: string | null }[],
   sourceUrl: string,
@@ -131,7 +117,6 @@ function pastJobCells(
   return cells;
 }
 
-// Made-up employers, so they never collide with a company a test searches for.
 const MADE_UP_JOBS: [
   { role: string; company: string },
   ...{ role: string; company: string }[],
@@ -188,7 +173,6 @@ function audienceRows(audience: MapResearchInput["audience"]): FakeRow[] {
     let company: string | null = null;
     const pastJobs = [];
     if (canned === undefined) {
-      // The same person gets the same job on every map.
       const job = pick(MADE_UP_JOBS, member.lookup_key);
       role = job.role;
       company = job.company;
@@ -239,9 +223,6 @@ const MADE_UP_NAMES: [string, ...string[]] = [
   "Morgan P.",
 ];
 
-// Three scenarios by target: "Figma" finds Lee R. through Kaibo H., a target
-// with "nowhere" in it finds no one, and any other target finds one made-up
-// person through the first connection given.
 function secondHopRows(input: SecondHopInput): FakeRow[] {
   const first = input.connections[0];
   if (input.target.toLowerCase().includes("nowhere") || first === undefined) {
@@ -333,10 +314,6 @@ function rowsFor(input: TaskInput): FakeRow[] {
   return growRows(input);
 }
 
-// How much of a row has been written. The real API saves a row before it is
-// complete: on 2026-12-05 an audience row first came back without its lookup
-// key. A draft row here does the same, so a caller that saves people before the
-// turn is done sees the same stray person in a browser test.
 type RowStage = "draft" | "saved" | "with_past_jobs";
 
 function cellsAt(row: FakeRow, stage: RowStage): Cells {
@@ -349,8 +326,6 @@ function cellsAt(row: FakeRow, stage: RowStage): Cells {
   return row.cells;
 }
 
-// Rows in the shape Autumn sends: a cell holds its value and the id of its
-// source, and an empty cell holds a reason instead.
 function toRawRow(row: FakeRow, stage: RowStage): RawAutumnRow {
   const raw: RawAutumnRow = {};
   for (const [column, value] of Object.entries(cellsAt(row, stage))) {
@@ -365,12 +340,9 @@ function toRawRow(row: FakeRow, stage: RowStage): RawAutumnRow {
 }
 
 type Progress = {
-  // How far through the current turn the task is, from 0 to 1.
   share: number;
   rows: FakeRow[];
-  // Rows that can be read now.
   saved: number;
-  // Rows the current turn has finished.
   finished: number;
 };
 
@@ -403,7 +375,6 @@ export function createFakeAutumnClient(
 
   function progressOf(task: FakeTask): Progress {
     const elapsed = now() - task.startedAt;
-    // A failed task stops where it failed.
     const lastShare = failsMidRun(task) ? FAILS_AT_SHARE : 1;
     const share = Math.min(lastShare, Math.max(0, elapsed / turnMs));
     const rows = rowsFor(task.input);
@@ -484,7 +455,6 @@ export function createFakeAutumnClient(
       return Promise.resolve(Ok({ taskId }));
     },
 
-    // Every follow-up is read as the past-jobs follow-up, the only one the app sends.
     continueTask(taskId) {
       const task = decodeTask(taskId);
       if (task.err) {
@@ -503,7 +473,6 @@ export function createFakeAutumnClient(
       const continued = encodeTask({
         input: task.val.input,
         turn: "past_jobs",
-        // Like Autumn, a follow-up sent early waits for the running turn to end.
         startedAt: Math.max(now(), task.val.startedAt + turnMs),
       });
       return Promise.resolve(Ok({ taskId: continued }));
@@ -547,7 +516,6 @@ export function createFakeAutumnClient(
       );
     },
 
-    // The fake keeps no state, so a stopped task still runs to the end.
     stopTask(taskId) {
       const task = decodeTask(taskId);
       if (task.err) {

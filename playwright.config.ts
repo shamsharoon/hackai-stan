@@ -2,13 +2,6 @@ import { createHash } from "node:crypto";
 
 import { defineConfig, devices } from "@playwright/test";
 
-// Two copies of the app run during tests:
-//   fake    AUTUMN_FAKE=1. Almost every spec runs here.
-//   nokeys  no Autumn key, no fake, no OpenRouter key. Only *.nokeys.spec.ts runs here.
-// Both use the local Supabase stack and this checkout's database, which
-// scripts/prepare-env.sh sets up (pnpm test:e2e runs it first).
-
-// Each checkout gets its own pair of ports, so worktrees can test at once.
 function portBase(): number {
   const hash = createHash("sha256").update(process.cwd()).digest();
   return 4100 + (hash.readUInt16BE(0) % 450) * 2;
@@ -29,7 +22,6 @@ const NO_KEYS = {
 
 function devServer(name: string, port: number, env: Record<string, string>) {
   return {
-    // e2e/helpers.ts reads the sign-in link from this log.
     command: `mkdir -p .logs && node_modules/.bin/next dev --port ${String(port)} > .logs/e2e-${name}.log 2>&1`,
     url: `http://localhost:${String(port)}/`,
     env: { ...NO_KEYS, ...env, NEXT_DIST_DIR: `.next-e2e/${name}` },

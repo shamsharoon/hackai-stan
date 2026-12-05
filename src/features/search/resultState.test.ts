@@ -7,9 +7,6 @@ import {
 } from "@/features/search/resultState";
 import type { Draft, Path } from "@/features/search/schema";
 
-// The browser tests run with no model, so they never see a rewrite arrive.
-// These cover what the ask says when one does.
-
 type Searched = Extract<ResultAction, { type: "searched" }>;
 
 function makePath(personId: string, personName: string): Path {

@@ -28,15 +28,10 @@ import { cn } from "@/lib/utils";
 
 import "./network-map.css";
 
-// Draws what layout.ts worked out: three columns of rows, and the lines between
-// them in the two gutters. How each state looks is in network-map.css.
-
 const PERSON_ROW_HEIGHT = 28;
 const SOURCE_ROW_HEIGHT = 28;
 const ENTITY_ROW_HEIGHT = 24;
-// How far a second-hop person sits in from the person they come through.
 const HOP_INDENT = 22;
-// The middle of a first-hop avatar, from the left of the people column.
 const AVATAR_CENTRE_X = 16;
 
 const LABEL_CLASS =
@@ -60,7 +55,6 @@ const LEGEND: { kind: AffiliationKind; label: string }[] = [
   { kind: "COLLAB", label: "collab" },
 ];
 
-// The node under the pointer or holding keyboard focus. Its lines stand out.
 type Hot =
   | { kind: "source"; label: string }
   | { kind: "person"; id: string }
@@ -99,7 +93,6 @@ function isHopLinkHot(hot: Hot | null, link: HopLink): boolean {
   return hot.id === link.personId || hot.id === link.viaPersonId;
 }
 
-// The data attributes every node and line on a path shares.
 function litAttributes(rank: PathRank) {
   return {
     "data-lit": String(rank !== null),
@@ -116,12 +109,10 @@ function initialsOf(name: string): string {
   return initials;
 }
 
-// A soft S from one column to the next. The gutter is 100 units wide.
 function curveAcross(fromY: number, toY: number): string {
   return `M0 ${String(fromY)}C50 ${String(fromY)} 50 ${String(toY)} 100 ${String(toY)}`;
 }
 
-// Down from the contact's avatar, then across to the second-hop person.
 function elbowDown(link: HopLink): string {
   const startY = link.fromY + PERSON_ROW_HEIGHT / 2 - 2;
   const endX = AVATAR_CENTRE_X + HOP_INDENT - 12;

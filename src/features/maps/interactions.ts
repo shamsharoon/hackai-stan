@@ -7,8 +7,6 @@ function countPhrase(count: number, one: string, many: string): string {
   return many.replace("{count}", String(count));
 }
 
-// "Bought your program, commented 6 times, liked 14 posts". Null when the
-// person did nothing.
 export function describeInteractions(interactions: Interactions): string | null {
   const parts: string[] = [];
 

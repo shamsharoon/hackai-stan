@@ -40,9 +40,7 @@ export type FindConnectionToolInput = z.infer<
 
 export type FindConnectionToolPath = {
   rank: number;
-  // The person tied to the target.
   person: string;
-  // On a 2-hop path: the person the creator knows, who knows `person`.
   viaPerson: string | null;
   hops: 1 | 2;
   why: string;
@@ -50,7 +48,6 @@ export type FindConnectionToolPath = {
   sources: PersonSource[];
 };
 
-// The JSON an assistant gets back. Best path first.
 export type FindConnectionToolOutput = {
   map: string;
   query: string;
@@ -58,7 +55,6 @@ export type FindConnectionToolOutput = {
   target: Target;
   outcome: SearchOutcome;
   paths: FindConnectionToolPath[];
-  // The ask to the first person on the top path. Null when no path was found.
   draft: { subject: string; body: string } | null;
 };
 

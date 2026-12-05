@@ -2,14 +2,6 @@ import { z } from "zod";
 
 import type { AutumnCellValue, AutumnRow } from "./client";
 
-// Turns one row as Autumn sends it into the flat row the app reads. The real
-// client and the fake both go through here, so parsers see one shape.
-//
-// Autumn's shape: every column is a cell `{ value, source_id }` (some cells also
-// carry `reasoning`, `evidence`, `source_ids`). Keys that start with "_" are row
-// metadata: `_sources` maps a source id to its URL and `_row_id` names the row.
-// Autumn also adds its own `rule_*` columns, which are cells like any other.
-
 export const rawRowSchema = z.record(z.string(), z.unknown());
 export type RawAutumnRow = z.infer<typeof rawRowSchema>;
 
@@ -62,8 +54,6 @@ function readSourceUrls(raw: unknown): Record<string, string> {
   return urls;
 }
 
-// `position` is where the row sits in the task's output. It names the row when
-// Autumn sends no `_row_id`.
 export function toAutumnRow(raw: RawAutumnRow, position: number): AutumnRow {
   const sourceUrls = readSourceUrls(raw._sources);
   const cells: AutumnRow["cells"] = {};

@@ -3,9 +3,6 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { env } from "@/env";
 
-// Next 16 calls this file "proxy" (it was "middleware"). It runs before every
-// page and API request and keeps the Supabase session cookies fresh. Pages
-// decide who may see them, with requireViewer().
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 

@@ -1,10 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// The env module reads the key once on import. No test here reaches the real
-// model: fetch is stubbed in every one.
 const store = vi.hoisted(() => {
   process.env.OPENROUTER_API_KEY = "test-key";
-  // The one saved search, standing in for the database.
   return { search: null as unknown };
 });
 
@@ -42,7 +39,6 @@ const search = createCallerFactory(searchRouter)({
   viewer: { id: "user-1", email: "sam@example.com" },
 });
 
-// The Notion search on the demo people, as runSearch saves it.
 function savedNotionSearch(): SavedSearch {
   const found = searchPeople({
     people: demoPeople(),

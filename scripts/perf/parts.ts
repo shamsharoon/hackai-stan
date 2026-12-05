@@ -9,10 +9,6 @@ import { creatorNameFromEmail } from "@/features/search/runSearch";
 
 import { summarize, type Summary } from "./stats";
 
-// Times the steps of one search inside this process, with the app's own
-// functions and database. The server runs the same steps in the same order, so
-// this shows where a search's server time goes.
-
 const WARMUPS = 10;
 
 export type PartsInput = {
@@ -50,7 +46,6 @@ export async function measureSearchParts(
   for (let run = 0; run < WARMUPS + input.runs; run += 1) {
     const query = input.queries[run % input.queries.length] ?? firstQuery;
 
-    // The same check src/proxy.ts and getViewer() each make once per request.
     const authMs = await timed(async () => {
       const supabase = createServerClient(
         input.supabaseUrl,

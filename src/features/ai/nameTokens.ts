@@ -5,7 +5,6 @@
 // token the model copies, and swapped back when the answer is in.
 
 export type NameToken = {
-  // What the model sees in place of the name, such as "{{TO_FIRST}}".
   token: string;
   name: string;
 };
@@ -16,8 +15,6 @@ function escapeForRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// Swaps every name in the text for its token. A name only counts as a whole
-// word, so "Sam" is left alone inside "Samsung".
 export function hideNames(text: string, tokens: NameToken[]): string {
   const tokenByName = new Map<string, string>();
   for (const { token, name } of tokens) {
@@ -29,7 +26,6 @@ export function hideNames(text: string, tokens: NameToken[]): string {
     return text;
   }
 
-  // Longest first, so "Priya Raman" is taken whole before "Priya" can match.
   const names = [...tokenByName.keys()];
   names.sort((first, second) => second.length - first.length);
   const alternatives: string[] = [];
@@ -44,7 +40,6 @@ export function hideNames(text: string, tokens: NameToken[]): string {
   return text.replace(anyName, (name) => tokenByName.get(name) ?? name);
 }
 
-// Puts the names back where the model kept their tokens.
 export function showNames(text: string, tokens: NameToken[]): string {
   let shown = text;
   for (const { token, name } of tokens) {
@@ -53,7 +48,6 @@ export function showNames(text: string, tokens: NameToken[]): string {
   return shown;
 }
 
-// Every token in the text, each one once.
 export function findTokens(text: string): string[] {
   return [...new Set(text.match(TOKEN) ?? [])];
 }

@@ -1,8 +1,5 @@
-// Each demo's design size. The page reserves this box before a demo's code
-// loads, so nothing below it moves when the demo arrives.
 export type DemoSize = { width: number; height: number };
 
-// A second design for a phone column, used when the demo's box is narrower than `below`.
 export type CompactSize = DemoSize & { below: number };
 
 const PHONE_COLUMN = 358;

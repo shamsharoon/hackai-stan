@@ -30,7 +30,6 @@ import {
 } from "@/features/search/startSecondHop";
 import { NotConnectedError } from "@/server/errors";
 
-// What the fake charges: 2 to start a task and 3 for each row it returns.
 const EMPTY_HOP_CREDITS = 2;
 const ONE_PERSON_HOP_CREDITS = 5;
 
@@ -114,7 +113,6 @@ describe("starting a second hop", () => {
       throw new Error(`expected a running hop, got ${state.state}`);
     }
     expect(state.picks).toHaveLength(3);
-    // A buyer with a profile and a company is the easiest person to ask.
     expect(state.picks[0]?.name).toBe("Ada Buyer");
     expect(state.picks[0]?.reason).toContain("Bought your program");
     const onMap = (await readMap(mapId, ownerId)).people.map(
@@ -138,7 +136,6 @@ describe("starting a second hop", () => {
     autumn.finishTurn();
     await advance(mapId, autumn.client);
 
-    // The page was refreshed, so the same question is a new search.
     const secondSearch = await saveNoPathSearch(mapId, ownerId, "nowhere corp");
     const again = await start(autumn.client, ownerId, secondSearch);
 
@@ -281,8 +278,6 @@ describe("a second hop that finds someone", () => {
     expect(found.draft?.body).toContain("Lee R.");
   });
 
-  // Real Autumn answers with whatever it found, so this stand-in returns one
-  // row through someone on the map and one through a stranger.
   function answering(rows: Record<string, string>[]): AutumnClient {
     return {
       startTask: () => Promise.resolve(Ok({ taskId: "task-hop" })),
@@ -333,10 +328,8 @@ describe("a second hop that finds someone", () => {
       },
       {
         name: "Omar Haddad",
-        // Autumn copied the name in its own letter case.
         through: "kaibo h.",
         relation: "Former coworker",
-        // Spelled Autumn's way. The search still has to find him at Stripe.
         company: "Stripe Payments Canada",
         status: "past",
         linkedin_url: "https://www.linkedin.com/in/omar-haddad-test",
@@ -430,7 +423,6 @@ describe("a second hop that never ends", () => {
     const searchId = await saveNoPathSearch(mapId, ownerId, "Figma");
     await start(autumn.client, ownerId, searchId);
 
-    // Autumn's own clock has not moved, so the task is still working.
     await advance(mapId, autumn.client);
     expect((await readSearchRuns(mapId))[0]?.status).toBe("RUNNING");
     expect(autumn.sent.stopped).toBe(0);
@@ -465,14 +457,11 @@ describe("a second hop that never ends", () => {
       startSecondHop({ viewerId: ownerId, searchId }, connected(crashing)),
     ).rejects.toThrow();
 
-    // Right away, another tab must leave the run to the caller starting it.
     const waiting = await start(autumn.client, ownerId, searchId);
     await advance(mapId, autumn.client);
     expect(waiting.state).toBe("running");
     expect((await readSearchRuns(mapId))[0]?.status).toBe("RUNNING");
 
-    // Once that caller is clearly gone, the run fails. No one can tell whether
-    // the task reached Autumn, so it is never sent a second time.
     const later = new Date(Date.now() + LEASE_PASSED_MS);
     await advance(mapId, autumn.client, later);
 

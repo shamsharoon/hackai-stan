@@ -98,7 +98,6 @@ describe("who to talk to next, from the map alone", () => {
     ]);
     const invitation = suggestions[2];
     expect(invitation?.action).toBe("Invite your last 3 buyers to comment");
-    // Newest purchase first.
     expect(invitation?.why).toContain("Ben, Cal and 1 more");
     expect(invitation?.draft).toContain("Creator Program");
   });

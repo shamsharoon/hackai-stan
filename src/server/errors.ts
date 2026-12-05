@@ -1,8 +1,5 @@
 import { TRPCError } from "@trpc/server";
 
-// Shared errors for expected failures. Each one carries a code, a message that is
-// safe to show a user, and an HTTP status. The cause stays on the server.
-
 export type ServiceName = "autumn" | "model" | "supabase";
 
 const SERVICE_LABELS: Record<ServiceName, string> = {
@@ -61,7 +58,6 @@ export class NotConnectedError extends AppError {
   }
 }
 
-// Kept because the search stub from the first scaffold still returns it.
 export class NotImplementedError extends AppError {
   constructor(message = "Not built yet.") {
     super("NOT_IMPLEMENTED", 501, message);
@@ -77,7 +73,6 @@ function trpcCodeForStatus(status: number): TRPCError["code"] {
   return "INTERNAL_SERVER_ERROR";
 }
 
-// The client gets the safe message. The cause is only logged on the server.
 export function toTRPCError(error: AppError): TRPCError {
   return new TRPCError({
     code: trpcCodeForStatus(error.status),

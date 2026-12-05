@@ -10,8 +10,6 @@ import { findRunTarget } from "@/features/research/runTarget";
 import type { ResearchRun } from "@/features/research/types";
 import type { DBError } from "@/server/errors";
 
-// Saves the people a finished Grow run found as people to meet, each with what
-// to do first and the words to use. Saving twice gives the same people.
 export async function saveGrowPeople(
   run: ResearchRun,
   rows: AutumnRow[],
@@ -39,7 +37,6 @@ export async function saveGrowPeople(
   let savedCount = 0;
   for (const row of rows) {
     const found = parseGrowRow(row);
-    // Someone the creator already knows is not a person to meet.
     if (found.err || knownKeys.has(found.val.identityKey)) {
       continue;
     }
@@ -50,8 +47,6 @@ export async function saveGrowPeople(
 
     const person: PersonInput = {
       ...found.val,
-      // For a person to meet, this names the target they were suggested for.
-      // Grow your network reads it to show a search its own three people.
       sharedContext: target.val.name,
       suggestion: {
         ...suggestion,

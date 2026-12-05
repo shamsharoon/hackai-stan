@@ -2,10 +2,6 @@ import { expect, test } from "@playwright/test";
 
 import { signIn, uniqueEmail } from "./helpers";
 
-// A real conversation needs a model key, and no test server has one. These
-// tests cover what holds without it: the page's not-connected state, and that
-// the agent's route refuses anyone who is not signed in.
-
 const FIRST_MESSAGE = { message: "Who can connect me with someone at RBC?" };
 
 test("with no model key the Ask page says the model is not connected", async ({

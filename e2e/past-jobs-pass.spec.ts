@@ -12,7 +12,6 @@ test("after the map is ready, a follow-up pass adds past employers", async ({
   await startMap(page);
   await waitForMap(page);
 
-  // The map is usable while the pass runs, and has no past jobs yet.
   const pastJobEdges = page.locator(
     '[data-testid="map-edge"][data-edge-kind="BEFORE"]',
   );
@@ -23,7 +22,6 @@ test("after the map is ready, a follow-up pass adds past employers", async ({
     page.locator('[data-testid="map-edge"][data-edge-kind="NOW"]').first(),
   ).toBeAttached();
 
-  // When it ends the note goes away and the past jobs are drawn, dashed.
   await expect(indicator).toBeHidden({ timeout: 40_000 });
   await expect(pastJobEdges.first()).toBeAttached();
   await expect(pastJobEdges.first()).toHaveAttribute("data-dashed", "true");

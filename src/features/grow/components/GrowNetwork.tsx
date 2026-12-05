@@ -21,8 +21,6 @@ import { useTRPC } from "@/trpc/react";
 
 const NOTE_CLASS = "text-muted-foreground text-[13px]";
 
-// One line on how the research went, once it is over. Null when there is
-// nothing to add to the cards.
 function describeResearch(
   run: RunProgress | null,
   startError: string | null,
@@ -45,14 +43,9 @@ function describeResearch(
   return `New people close to ${targetName}. ${cost}`;
 }
 
-// Who to talk to next. With a search and Autumn connected it starts one Grow
-// run for the search's target and shows its progress, then the new people.
-// Otherwise, and whenever research finds no one, it suggests from the map.
 export function GrowNetwork(props: {
   map: MapSummary;
-  // Null on a small map nobody has searched yet. Nothing is researched then.
   search: SearchResult | null;
-  // Why the panel is showing, when nothing above it already says so.
   intro?: string;
 }) {
   const { map, search } = props;
@@ -84,8 +77,6 @@ export function GrowNetwork(props: {
     ),
   );
 
-  // The people to meet are saved when the run ends. Reading the page again
-  // puts them on the map.
   const runEnded = run !== null && run.status !== "RUNNING";
   useEffect(() => {
     if (runEnded) {
@@ -104,8 +95,6 @@ export function GrowNetwork(props: {
     );
   }
 
-  // The run has numbers to show once it exists. Until then, and while the
-  // cards load, one quiet line.
   let progress: React.ReactNode = null;
   if (isResearching && run !== null && search !== null) {
     progress = (

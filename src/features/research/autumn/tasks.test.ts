@@ -220,7 +220,6 @@ describe("past jobs", () => {
     }
 
     expect(jobs.val.identityKey).toBe(person.val.person.identityKey);
-    // A past job at the current employer is not a past employer.
     expect(jobs.val.affiliations).toEqual([
       {
         entityName: "Shopify",

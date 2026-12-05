@@ -12,12 +12,8 @@ import {
 import { protectedProcedure, unwrap } from "@/server/api/trpc";
 import type { DBError, NotFoundError } from "@/server/errors";
 
-// What the map page gets back from a search.
 export type PageSearch = {
-  // Exactly what runSearch saved, so the page shows the same top path and ask
-  // as the MCP tool and the agent.
   search: SearchResult;
-  // The template ask for each path, keyed by the path's personId.
   draftsByPersonId: Record<string, Draft>;
 };
 

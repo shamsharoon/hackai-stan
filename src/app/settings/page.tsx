@@ -49,7 +49,6 @@ export default async function SettingsPage() {
   if (keys.err) {
     console.error("[settings] could not list MCP keys", keys.val.cause);
   }
-  // The list loads again in the browser, so a failed first read starts empty.
   const initialKeys = keys.ok ? keys.val : [];
 
   return (

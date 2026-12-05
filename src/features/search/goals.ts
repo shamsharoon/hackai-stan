@@ -1,10 +1,5 @@
 import type { Goal } from "@/features/maps/types";
 
-// The browser loads this file, so it imports no zod. Reading the page address
-// needs zod and lives in pageParams.ts, which only the server runs.
-
-// What the search bar says for each goal. The order here is the order of the
-// goal switch.
 export type GoalOption = {
   goal: Goal;
   label: string;
@@ -44,7 +39,6 @@ export function goalOption(goal: Goal): GoalOption {
   throw new Error(`No search bar copy for goal ${goal}`);
 }
 
-// The goal a value from the goal switch stands for. Null when it is not one.
 export function goalFromSwitch(value: unknown): Goal | null {
   for (const option of GOAL_OPTIONS) {
     if (option.goal === value) {

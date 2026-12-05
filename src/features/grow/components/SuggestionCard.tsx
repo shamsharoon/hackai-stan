@@ -17,8 +17,6 @@ const DRAFT_LABELS: Record<GrowSuggestion["draftKind"], string> = {
   email: "Email",
 };
 
-// One person to talk to next: why them, what to do first, where, and the
-// words to use. The words can be changed before they are copied.
 export function SuggestionCard(props: { suggestion: GrowSuggestion }) {
   const { suggestion } = props;
   const [draft, setDraft] = useState(suggestion.draft);

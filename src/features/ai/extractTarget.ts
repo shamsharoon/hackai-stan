@@ -5,7 +5,6 @@ import type { Goal } from "@/features/maps/types";
 import { targetSchema, type Target } from "@/features/search/schema";
 import type { NotConnectedError } from "@/server/errors";
 
-// The search waits on this, so it gives up quickly and the plain guess stands.
 const EXTRACT_TIMEOUT_MS = 4_000;
 
 const GOAL_HINTS: Record<Goal, string> = {
@@ -25,8 +24,6 @@ const SYSTEM_PROMPT = [
   "Fix obvious typos in well-known names. Never add a name the question does not point to.",
 ].join("\n");
 
-// Reads a query that names nothing on the map: "that big Canadian bank" or a
-// misspelled company. Search works without it.
 export async function extractTarget(
   query: string,
   goal: Goal,

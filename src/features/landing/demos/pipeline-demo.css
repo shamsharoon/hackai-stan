@@ -3,7 +3,6 @@
   inset: 0;
 }
 
-/* The loop's reset: what a station holds fades, the station itself stays */
 .wp-pipe .wpp-body {
   transition: opacity 300ms ease;
 }
@@ -12,7 +11,6 @@
   opacity: 0;
 }
 
-/* Each station waits dimmed until its turn, then stays lit */
 .wp-pipe .wpp-station {
   position: absolute;
   padding: 16px;
@@ -142,7 +140,6 @@
   margin: 0;
 }
 
-/* Phone: two rows of two. Narrower stations stack the number over the title. */
 .wp-pipe .ss-stage[data-layout="compact"] .wpp-station {
   padding: 14px 12px;
 }
@@ -156,7 +153,6 @@
   padding: 3px 7px;
 }
 
-/* The little map is drawn smaller here, so "You" is set larger to stay readable */
 .wp-pipe .ss-stage[data-layout="compact"] .wpp-you {
   width: 36px;
   height: 36px;

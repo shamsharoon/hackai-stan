@@ -24,8 +24,6 @@ const dayFormat = new Intl.DateTimeFormat("en", {
   day: "numeric",
 });
 
-// The server and the browser can sit in different time zones, so the day may
-// differ by one between the first paint and the browser's own render.
 function Day(props: { date: Date }) {
   return (
     <time dateTime={props.date.toISOString()} suppressHydrationWarning>
@@ -79,8 +77,6 @@ function KeyRow(props: { summary: McpKeySummary; onRevoke: () => void }) {
   );
 }
 
-// Create, list and revoke MCP keys. A new key is shown once, right under the
-// button that made it. After a reload only its first characters are left.
 export function McpKeys(props: { initialKeys: McpKeySummary[] }) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();

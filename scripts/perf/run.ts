@@ -1,11 +1,3 @@
-// The perf run. It measures a production build, never `next dev`:
-//   pnpm build && pnpm exec eve build && pnpm perf <label>
-// Results print as a table and are saved to .perf/<label>.json. When
-// .perf/baseline.json exists, the table also shows the baseline numbers.
-// PERF_QUICK=1 does a few runs of each thing, to check the script itself.
-//
-// It needs the local Supabase stack (scripts/prepare-env.sh). It refuses to run
-// against a hosted database, and it blanks every paid key before it starts.
 import "dotenv/config";
 import "./no-paid-keys";
 
@@ -60,9 +52,6 @@ const PAGE_LOAD_RUNS = QUICK ? 1 : 8;
 const COLD_RUNS = QUICK ? 1 : 5;
 const PARTS_RUNS = QUICK ? 5 : 100;
 
-// The pretend network for the second pass. The app and the database share one
-// laptop here, so a round trip is nearly free. In production each one crosses
-// a network. These are round numbers for a same-region setup, not measurements.
 const DELAYS = { PERF_DB_DELAY_MS: "3", PERF_HTTP_DELAY_MS: "30" };
 const DELAY_NOTE = "with 3 ms per query and 30 ms per Supabase call";
 
@@ -72,12 +61,9 @@ type Report = {
   when: string;
   loadAverage: number[];
   timings: Record<string, Summary>;
-  // Counts that are not timed: bytes, round trips, queries.
   facts: Record<string, number | string>;
   traces: Record<string, TraceSummary>;
-  // The people on the path cards for each query, top card first.
   paths: Record<string, string[]>;
-  // Requests made and rows written, so a fast number is known to be real work.
   work: Record<string, number>;
   errors: string[];
 };
@@ -98,7 +84,6 @@ const mcpOutputSchema = z.object({
 
 type Signed = { demo: SignedIn; big: SignedIn };
 
-// One pass over the server. The second pass adds the pretend network.
 type Pass = { server: AppServer; signed: Signed; note: string; runs: number };
 
 function requireEnv(name: string): string {
@@ -149,8 +134,6 @@ function saveTrace(report: Report, name: string, events: TraceEvent[]): void {
   );
 }
 
-// The pretend-network pass makes the same requests as the first pass, so only
-// the first pass keeps its traces.
 function savePassTrace(
   pass: Pass,
   report: Report,
@@ -186,7 +169,6 @@ async function measureServerPages(pass: Pass, report: Report): Promise<void> {
   const firstByte = new Map<string, number[]>();
   const whole = new Map<string, number[]>();
 
-  // Pages take turns, so warm-up and drift land on all of them alike.
   for (let run = 0; run < WARMUPS + pass.runs; run += 1) {
     for (const page of pages) {
       const startedAt = performance.now();
@@ -241,7 +223,6 @@ function trpcClient(server: AppServer, signedIn: SignedIn) {
   });
 }
 
-// Runs one search through the tRPC route and checks what came back.
 async function searchOnce(
   server: AppServer,
   signedIn: SignedIn,
@@ -423,8 +404,6 @@ async function measureBrowserSearch(pass: Pass, report: Report): Promise<void> {
   await page.close();
 }
 
-// Moving between pages inside the app, the way a judge clicks around: from the
-// map to the list of maps, and from the list back to the demo map.
 async function measureClicks(pass: Pass, report: Report): Promise<void> {
   const { server, signed, note } = pass;
   const page = await signed.demo.context.newPage();
@@ -544,9 +523,6 @@ async function measurePageLoads(
   }
 }
 
-// The first map page and the first search after a server start. This is the
-// closest a laptop gets to a serverless cold start: the route's code is not
-// loaded yet, the database pool is empty and no signing key is cached.
 async function measureColdStarts(signed: Signed, report: Report) {
   const firstPage: number[] = [];
   const firstSearch: number[] = [];
@@ -565,7 +541,6 @@ async function measureColdStarts(signed: Signed, report: Report) {
     firstSearch.push(await searchOnce(server, signed.demo, "Shopify", report));
   }
 
-  // One extra start at the end is traced, and its times are not kept.
   for (let run = 0; run < COLD_RUNS + 1; run += 1) {
     const server = await startServer(PORT, {});
     try {
@@ -758,8 +733,6 @@ async function main(): Promise<void> {
     await measureClicks({ ...slowPass, runs: PAGE_LOAD_RUNS }, report);
     await stopServer(server);
 
-    // The Ask page only shows the chat when a model key is set. This key is
-    // not real and the run never sends a message, so no model is called.
     server = await startServer(PORT, { OPENROUTER_API_KEY: "perf-not-a-key" });
     await measurePageLoads(
       server,

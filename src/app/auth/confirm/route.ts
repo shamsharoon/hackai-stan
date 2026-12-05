@@ -13,11 +13,6 @@ const otpTypeSchema = z.enum([
   "email",
 ]);
 
-// A sign-in link lands here in one of two forms:
-//   ?token_hash=...&type=...  the dev link, and an email template that links here
-//   ?code=...                 Supabase's default email template
-// A good link becomes a session cookie. Anything else goes back to the sign-in
-// page with a reason.
 export async function GET(request: Request): Promise<Response> {
   const params = new URL(request.url).searchParams;
   const supabase = await createSupabaseServerClient();

@@ -9,9 +9,6 @@ import type {
 
 const STAN_SOURCE = { label: "Stan", url: "https://www.stan.store" };
 
-// An audience member as a person on the map, before any research: who they
-// are and what they did for the creator. The identity key is the same key
-// research sends to Autumn as their lookup key, so a row matches back.
 export function toAudiencePerson(member: AudienceMember): PersonInput {
   const products: string[] = [];
   for (const purchase of member.interactions.bought) {
@@ -53,8 +50,6 @@ function hasInteractions(interactions: Interactions): boolean {
   );
 }
 
-// True for someone who came from the audience data. A person found in public
-// sources has no email, no handle and no interactions.
 export function isAudiencePerson(person: {
   email: string | null;
   handle: string | null;
@@ -67,8 +62,6 @@ export function isAudiencePerson(person: {
   );
 }
 
-// The audience member a saved person came from. Research never changes these
-// fields, so this reads the same before and after a research pass.
 export function toAudienceMember(person: MapPerson): AudienceMember {
   return {
     name: person.name,

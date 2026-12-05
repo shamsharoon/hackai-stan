@@ -1,13 +1,3 @@
-// Loaded into the app server by scripts/perf/server.ts (node --import). It
-// records every outgoing HTTP request and every Postgres query the server
-// makes, so a perf run can count round trips per page load without changing
-// app code. Recording is off until the server gets SIGUSR2, and the same signal
-// turns it off again, so the timed runs are not slowed by the file writes.
-//
-// It can also hold each query and each outgoing request back by a fixed time
-// (PERF_DB_DELAY_MS, PERF_HTTP_DELAY_MS). On one laptop the database answers in
-// well under a millisecond, which hides what a round trip costs once the app
-// and the database are on different machines.
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -57,13 +47,10 @@ function install(file) {
     return response;
   };
 
-  // pg is not a direct dependency, so it is found the way Prisma's adapter finds it.
   const appRequire = createRequire(path.join(process.cwd(), "package.json"));
   const adapterPath = appRequire.resolve("@prisma/adapter-pg");
   const pg = createRequire(adapterPath)("pg");
 
-  // Always recorded: more than one pool in a process means the app builds its
-  // database client more than once.
   const RealPool = pg.Pool;
   pg.Pool = class TracedPool extends RealPool {
     /** @param {unknown[]} args */

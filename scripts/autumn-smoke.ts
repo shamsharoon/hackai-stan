@@ -33,29 +33,12 @@ import {
   type PersonInput,
 } from "@/features/maps/types";
 
-// Proves the real Autumn client end to end with tiny tasks. It spends real
-// credits, so it stops a task when the spend passes --max-credits.
-//
-//   pnpm exec tsx scripts/autumn-smoke.cts [--version=magpie|scout|ranger] [--max-credits=60]
-//
-// With no other flag it runs map research on the creator's GitHub link, then
-// the past-jobs follow-up:
-//     [--rows=3] [--with-audience] [--skip-past-jobs] [--task=<id to pick up>]
-// Or one of the other jobs:
-//     --second-hop=<target> --task=<a finished map research task>
-//     --grow=<target> [--niche=<words>]
-//
-// Raw replies go to .logs/autumn-smoke/. They hold real people's data, so that
-// folder is never committed.
-
 const RUN_STAMP = new Date().toISOString().replace(/[:.]/g, "-");
 const LOG_DIR = path.join(process.cwd(), ".logs", "autumn-smoke", RUN_STAMP);
 const POLL_MS = 4_000;
 const TURN_TIMEOUT_MS = 12 * 60_000;
 const CREATOR_LINKS = ["https://github.com/shamsharoon"];
 
-// For --with-audience: one public figure looked up by a public handle, and one
-// made-up person who must come back as an empty row. Both must echo their key.
 const AUDIENCE: AudienceMember[] = [
   {
     name: "Guillermo Rauch",
@@ -100,7 +83,6 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-// Real people's names stay out of the terminal: first name and last initial.
 function shorten(name: string): string {
   const words = name.trim().split(/\s+/);
   const first = words[0] ?? "";
@@ -418,8 +400,6 @@ async function runMapResearch(
   );
 }
 
-// The connections come from a finished map research task, so no real person's
-// name is written in this file.
 async function runSecondHop(
   run: Run,
   targetName: string,

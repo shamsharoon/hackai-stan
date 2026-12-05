@@ -13,9 +13,7 @@ import type { DBError, NotFoundError } from "@/server/errors";
 
 export type RunSearchInput = {
   viewerId: string;
-  // Signs the draft ask.
   creatorName: string;
-  // Null means the viewer's newest ready map, or the demo map.
   mapId: string | null;
   query: string;
   goal: Goal;
@@ -23,13 +21,10 @@ export type RunSearchInput = {
 
 export type RunSearchOutput = {
   search: SavedSearch;
-  // The name of the map that was searched.
   mapName: string;
   people: MapPerson[];
 };
 
-// The one entry point for a search. The web page, the MCP tool and the in-app
-// agent all call this, so they load the same map and return the same top path.
 export async function runSearch(
   input: RunSearchInput,
 ): Promise<Result<RunSearchOutput, DBError | NotFoundError>> {
@@ -84,7 +79,6 @@ export async function runSearch(
   });
 }
 
-// The name that signs an ask when the viewer has not given one.
 export function creatorNameFromEmail(email: string): string {
   const localPart = email.split("@")[0] ?? "";
   const firstWord = localPart.split(/[._+\-\d]/)[0] ?? "";

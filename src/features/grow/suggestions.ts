@@ -9,8 +9,6 @@ import type { MapPerson } from "@/features/maps/types";
 import { DB_UTILS as SEARCH_DB } from "@/features/search/db/dbUtils";
 import { NotFoundError, type DBError } from "@/server/errors";
 
-// The people to meet that research found for this target. saveGrowPeople
-// writes the target into sharedContext.
 function suggestedFor(
   people: MapPerson[],
   targetName: string,
@@ -42,9 +40,6 @@ function suggestedFor(
   return suggestions;
 }
 
-// What Grow your network shows: the new people research found for the search's
-// target, or, when there are none, who to talk to next on the map itself. A
-// null searchId is a small map nobody has searched yet.
 export async function getGrowSuggestions(input: {
   viewerId: string;
   mapId: string;

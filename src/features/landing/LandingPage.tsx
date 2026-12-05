@@ -23,7 +23,6 @@ const NAV_LINKS = [
   { label: "Sources", href: "#sources" },
 ];
 
-// One line under each station of the pipeline demo, in the same order.
 const STEPS = [
   "Stan buyers, commenters and your public links.",
   "Autumn looks up each person once, with sources.",
@@ -92,8 +91,6 @@ function SignIn(props: { linkExpired: boolean }) {
   );
 }
 
-// The public front page: what Warm Path does, shown with the demos from the
-// team slides, and the sign-in form in the hero.
 export function LandingPage(props: { linkExpired: boolean }) {
   return (
     <SaasLanding data-testid="signin-page" className="py-8">

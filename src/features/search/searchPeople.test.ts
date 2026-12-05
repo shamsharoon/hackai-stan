@@ -50,7 +50,6 @@ describe("a company someone works at now", () => {
     expect(top?.steps[1]?.personId).toBe(priya.id);
     expect(top?.steps[2]?.entityKey).toBe("notion");
 
-    // The source for the job comes first: her public profile, not Stan.
     expect(top?.sources[0]?.url).toBe(priya.profileLinks[0]);
   });
 
@@ -74,7 +73,6 @@ describe("ranking", () => {
   it("puts the closer tie first when two people are at one company", () => {
     const result = search(demoPeople(), "Notion");
 
-    // Priya bought and comments. Jonathan is a public collaborator.
     expect(namesOf(result)).toEqual(["Priya Raman", "Jonathan M."]);
     expect(result.paths[0]?.score).toBeGreaterThan(result.paths[1]?.score ?? 0);
     expect(result.paths[1]?.rankReason).not.toBe("");
@@ -255,7 +253,6 @@ describe("reading the query", () => {
       namesOf(search(longName, "Who can connect me with someone at RBC?")),
     ).toEqual(["Long"]);
 
-    // The demo map only knows the bank as "RBC".
     const spelledOut = search(demoPeople(), "Royal Bank of Canada");
     expect(spelledOut).toEqual(search(demoPeople(), "RBC"));
   });

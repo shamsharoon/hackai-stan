@@ -13,7 +13,6 @@ test("each goal searches a different kind of target and words the ask differentl
   const subject = page.getByTestId("ask-subject");
   const body = page.getByTestId("ask-body");
 
-  // Partner is the goal to start with: a brand.
   await expect(page.getByTestId("goal-partner")).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -24,7 +23,6 @@ test("each goal searches a different kind of target and words the ask differentl
   await expect(body).toHaveValue(/partnership/i);
   const partnerSubject = await subject.inputValue();
 
-  // Promote: a bigger creator, reached through someone who worked with them.
   await page.getByTestId("search-input").fill("");
   await page.getByTestId("goal-promote").click();
   await expect(hint).toHaveText("A bigger creator in your niche");
@@ -37,7 +35,6 @@ test("each goal searches a different kind of target and words the ask differentl
   await expect(body).toHaveValue(/share/i);
   const promoteSubject = await subject.inputValue();
 
-  // Retail: a local shop, reached through someone who works there.
   await page.getByTestId("search-input").fill("");
   await page.getByTestId("goal-retail").click();
   await expect(hint).toHaveText("A local shop to stock your product");

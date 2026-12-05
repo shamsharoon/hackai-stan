@@ -1,7 +1,5 @@
 import { APP_NAME } from "@/config/choices";
 
-// The mark and the serif name, the same on the landing page and in the app.
-// The mark is the tab icon's path: you, the person you know (the accent), the target.
 export function Wordmark() {
   return (
     <span className="inline-flex items-baseline gap-2 font-serif text-2xl leading-none">

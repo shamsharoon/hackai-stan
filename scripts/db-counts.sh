@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Prints the row count of every seeded table. Run it before and after
-# `pnpm db:seed` to check the seed changes nothing the second time.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

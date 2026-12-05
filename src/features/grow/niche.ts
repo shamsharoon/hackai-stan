@@ -1,9 +1,6 @@
 import { linkLabel } from "@/features/maps/links";
 import type { MapPerson } from "@/features/maps/types";
 
-// What the creator makes, read from the map alone: no model, no research.
-
-// The product most people on the map bought. Null when no one bought anything.
 export function topProduct(people: MapPerson[]): string | null {
   const buyersByProduct = new Map<string, number>();
   for (const person of people) {
@@ -27,8 +24,6 @@ export function topProduct(people: MapPerson[]): string | null {
   return top;
 }
 
-// One line for Autumn about the creator's niche: what they sell, else where
-// they publish. Null when the map says neither.
 export function describeNiche(
   people: MapPerson[],
   links: string[],

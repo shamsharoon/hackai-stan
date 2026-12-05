@@ -24,10 +24,6 @@ import { useTRPC } from "@/trpc/react";
 
 const NOTE_CLASS = "text-muted-foreground text-[13px]";
 
-// A quiet line for a map that is open while something is still going on behind
-// it: "Adding past jobs" while that pass runs, then gone. It keeps the pass
-// moving, and refreshes the page once at the end so the new past-job lines
-// show. It also says so when research stopped early.
 export function MapRunNote(props: { map: MapSummary }) {
   const router = useRouter();
   const progress = useMapProgress(props.map.id);
@@ -134,8 +130,6 @@ function DeleteMapButton(props: { map: MapSummary }) {
   );
 }
 
-// Actions for one map, shown in the map page header. Hidden for the demo map,
-// which belongs to no one.
 export function MapActions(props: { map: MapSummary }) {
   if (props.map.isDemo) {
     return null;

@@ -7,10 +7,6 @@ import type { GoalName } from "@/features/landing/demos/GoalDemo";
 import { MapDemo } from "@/features/landing/demos/MapDemo";
 import { DEMO_SIZES, type DemoSize } from "@/features/landing/demos/sizes";
 
-// The hero demo ships with the page. The demos further down load their code
-// only when the visitor scrolls near them. Either way the page holds a box of
-// the demo's size first, so nothing below it moves when the demo arrives.
-
 type Box = { wide: DemoSize; compact?: DemoSize };
 
 const MAP_BOX: Box = {
@@ -31,8 +27,6 @@ function ratioOf(size: DemoSize) {
   return `${size.width} / ${size.height}`;
 }
 
-// A demo with a phone design is that design's height on a phone. The breakpoint
-// is the width where the demos switch designs (see sizes.ts).
 function ReservedBox({ box }: { box: Box }) {
   if (box.compact === undefined) {
     return (
@@ -94,7 +88,6 @@ function LoadedDemo({ name }: { name: LazyDemoName }) {
   return <GoalDemo goal={name} />;
 }
 
-// Starts loading a demo this far before it scrolls into view.
 const LOAD_AHEAD = "600px 0px";
 
 export function LazyDemo(props: { name: LazyDemoName; label: string }) {
@@ -140,8 +133,6 @@ function subscribeToNothing() {
   return () => {};
 }
 
-// A demo fits itself to its box, which only the browser can measure. So the
-// server sends the reserved box and the demo is drawn once the page is live.
 export function HeroDemo(props: { label: string }) {
   const isInBrowser = useSyncExternalStore(
     subscribeToNothing,

@@ -18,13 +18,8 @@ import { startMap } from "@/features/research/startMap";
 import type { ResearchRun } from "@/features/research/types";
 import { DB_UTILS as SEARCH_DB } from "@/features/search/db/dbUtils";
 
-// Shared by the second hop and Grow tests. They run the real start functions
-// and advanceRuns against this checkout's database and the fake Autumn. Every
-// test uses a new owner, so maps never meet.
-
 export const TURN_MS = 6_000;
 export const LEASE_PASSED_MS = 3 * 60_000;
-// The fake finds these 15 collaborators, Kaibo H. among them, through any link.
 const LINKS = ["https://devpost.com/example-creator"];
 
 const owners: string[] = [];
@@ -35,7 +30,6 @@ export function newOwner(): string {
   return ownerId;
 }
 
-// Removes every map the test's owners made. Call it in afterEach.
 export async function removeTestMaps(): Promise<void> {
   for (const ownerId of owners.splice(0)) {
     const maps = await MAPS_DB.listMapsForViewer(ownerId);
@@ -66,8 +60,6 @@ export function newMember(
   };
 }
 
-// The fake Autumn on a clock the test moves, counting the calls that cost
-// money and the tasks that were stopped.
 export function fakeAutumn() {
   const clock = { now: 1_800_000_000_000 };
   const fake = createFakeAutumnClient({
@@ -111,9 +103,6 @@ export async function advance(
   }
 }
 
-// A finished map: the audience given, plus the fake's 15 collaborators when
-// `withLinks` is set. Mapping and past jobs are both done, and the counter of
-// paid calls starts again from zero.
 export async function mapNetwork(
   autumn: FakeAutumn,
   ownerId: string,
@@ -146,7 +135,6 @@ export async function mapNetwork(
   return mapId;
 }
 
-// A search that found no path, saved the way runSearch saves one.
 export async function saveNoPathSearch(
   mapId: string,
   ownerId: string,
@@ -180,7 +168,6 @@ export async function readMap(
   return map.val;
 }
 
-// The runs a search started, oldest first. Mapping runs are left out.
 export async function readSearchRuns(mapId: string): Promise<ResearchRun[]> {
   const runs = await RESEARCH_DB.listRuns(mapId);
   if (runs.err) {

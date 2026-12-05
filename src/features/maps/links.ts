@@ -1,9 +1,5 @@
-// Public links a creator pastes: Instagram, YouTube, TikTok, LinkedIn, X,
-// GitHub or a personal site. The form and the server both read them with this.
-
 export const MAX_LINKS = 10;
 
-// "github.com/sam" becomes "https://github.com/sam". Null when it is not a web address.
 export function toLink(text: string): string | null {
   const trimmed = text.trim();
   if (trimmed === "" || /\s/.test(trimmed)) {
@@ -25,11 +21,9 @@ export function toLink(text: string): string | null {
 
 export type ReadLinks = {
   links: string[];
-  // Pieces of the text that are not web addresses, as typed.
   rejected: string[];
 };
 
-// Reads links from pasted text, one per line or separated by commas.
 export function readLinks(text: string): ReadLinks {
   const links: string[] = [];
   const rejected: string[] = [];
@@ -49,7 +43,6 @@ export function readLinks(text: string): ReadLinks {
   return { links, rejected };
 }
 
-// "github.com/sam", for showing a link in a row.
 export function linkLabel(link: string): string {
   return link.replace(/^https?:\/\//, "").replace(/^www\./, "");
 }

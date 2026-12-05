@@ -18,7 +18,6 @@ test("a company two connections share shows both paths, ranked, each with a reas
   const cards = pathCards(page);
   await expect(cards.nth(0)).toHaveAttribute("data-position", "1");
   await expect(cards.nth(1)).toHaveAttribute("data-position", "2");
-  // The closer tie is first, and each card says why it sits where it does.
   await expect(cards.nth(0).getByTestId("path-rank-reason")).toContainText(
     /closest tie/i,
   );
@@ -29,7 +28,6 @@ test("a company two connections share shows both paths, ranked, each with a reas
     /works there now, but/i,
   );
 
-  // Both paths are lit, the top one strongest.
   await expect(personOnMap(page, "Priya Raman")).toHaveAttribute(
     "data-rank",
     "0",
@@ -60,6 +58,5 @@ test("clicking a lower path focuses it on the map and switches the ask to that p
   await expect(page.getByTestId("ask-body")).toHaveValue(/Hi Jonathan/);
   await expect(page.getByTestId("ask-body")).toHaveValue(/Notion/);
 
-  // The cards keep their rank order.
   expect(await pathNames(page)).toEqual(["Priya Raman", "Jonathan M."]);
 });

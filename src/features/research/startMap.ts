@@ -19,14 +19,12 @@ import { InputError, type DBError } from "@/server/errors";
 
 export type StartMapInput = {
   ownerId: string;
-  // Already checked to be web URLs.
   links: string[];
   audience: AudienceSource | null;
 };
 
 type StartMapError = InputError | DBError | AutumnFailure;
 
-// "github.com/shamsharoon", from the first link. Falls back to the audience name.
 function nameMap(links: string[], audienceName: string | null): string {
   const first = links[0];
   if (first === undefined) {
@@ -38,10 +36,6 @@ function nameMap(links: string[], audienceName: string | null): string {
     .replace(/\/+$/, "");
 }
 
-// Starts a map: saves the audience as people at once, reuses cached research,
-// and starts one Autumn task for everyone else. The map is READY at once when
-// nothing needs research. When Autumn refuses, the map is removed and the
-// reason comes back, so nothing is left half made.
 export async function startMap(
   input: StartMapInput,
   autumn: AutumnClient,
@@ -119,7 +113,6 @@ export async function startMap(
     autumnTaskId: started.val.taskId,
   });
   if (run.err) {
-    // The task is paid for and nothing will read it, so stop it.
     await autumn.stopTask(started.val.taskId);
     await MAPS_DB.deleteOwnedMap(mapId, input.ownerId);
     return Err(run.val);

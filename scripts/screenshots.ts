@@ -1,7 +1,3 @@
-// Takes screenshots of the main pages from the running dev server, for a design
-// check. Start the app with scripts/dev-agent.sh first, then:
-//   pnpm exec tsx scripts/screenshots.ts
-// Images land in .logs/shots/. Signs in through the dev link in .logs/dev.log.
 import { randomBytes } from "node:crypto";
 import { mkdir, readFile } from "node:fs/promises";
 
@@ -46,7 +42,6 @@ for (const size of [
   await page.goto("/");
   await shoot(page, `signin-${size.label}`);
 
-  // A sign-in link works once, so each size signs in as its own user.
   const email = `shots-${randomBytes(4).toString("hex")}@example.com`;
   await page.getByTestId("signin-email").fill(email);
   await page.getByTestId("signin-submit").click();

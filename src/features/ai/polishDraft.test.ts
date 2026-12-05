@@ -1,7 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// The env module reads the key once on import. No test here reaches the real
-// model: fetch is stubbed in every one.
 vi.hoisted(() => {
   process.env.OPENROUTER_API_KEY = "test-key";
 });
@@ -21,7 +19,6 @@ const ASK = "Would you be open to introducing me to";
 const REWORDED_ASK = "Could you introduce me to";
 const PURCHASE = "Thank you again for buying the 12-Week Launch Program. ";
 
-// The ask a real search writes, ready to hand to polishDraft.
 function askFor(
   people: MapPerson[],
   query: string,
@@ -45,7 +42,6 @@ function notionAsk(): PolishDraftInput {
   return askFor(demoPeople(), "Notion", "PARTNER");
 }
 
-// Dana Reyes is at Figma, and the creator only knows her through Priya Raman.
 function twoHopAsk(): PolishDraftInput {
   const people = demoPeople();
   const priya = findPerson(people, "Priya Raman");
@@ -110,8 +106,6 @@ describe("polishing an ask", () => {
     });
   });
 
-  // What anthropic/claude-sonnet-4.5 on OpenRouter answered on 2026-12-05 for
-  // the Notion ask to Priya Raman, signed by Sam.
   it("turns away the rewrite the model really gave, with a blank for each name", async () => {
     stubModel(() => ({
       subject: "Quick question about Notion partnerships",
@@ -128,8 +122,6 @@ describe("polishing an ask", () => {
     expect(polished.err).toBe(true);
   });
 
-  // The real model kept "Would you be open to sharing it with them?" here on
-  // 2026-12-05, which is the goal said in the template's own words.
   it("gives back a rewrite of an ask to the target in person", async () => {
     const input = askFor(demoPeople(), "Priya Raman", "PROMOTE");
     expect(input.draft.body).toContain("sharing it with them?");
@@ -213,7 +205,6 @@ describe("polishing an ask", () => {
     expect(polished.err).toBe(true);
   });
 
-  // The model's commonest change, seen with the real key on 2026-12-05.
   it("turns away a rewrite that swaps the thank-you for a wish", async () => {
     stubModel((sent) => ({
       subject: "A quick favour",

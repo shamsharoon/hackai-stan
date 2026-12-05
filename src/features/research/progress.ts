@@ -15,8 +15,6 @@ import {
   type NotFoundError,
 } from "@/server/errors";
 
-// One poll of the progress screen: move the map's research forward a step,
-// then read back where it stands. Only the map's owner may ask.
 export async function getMapProgress(
   mapId: string,
   ownerId: string,
@@ -27,7 +25,6 @@ export async function getMapProgress(
     return Err(owned.val);
   }
 
-  // A poll that cannot reach Autumn still answers with what is saved.
   let autumnError: string | null = null;
   if (autumn.err) {
     autumnError = autumn.val.message;

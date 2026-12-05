@@ -1,5 +1,3 @@
-/* Shared look for every Warm Path demo: kit colours mapped onto the page theme,
-   the same way chat-demo.css does, so demos follow the brand and dark mode. */
 .wp-demo .ss-stage {
   overflow: hidden;
   background: transparent;
@@ -32,7 +30,6 @@
   --ss-radius-lg: 10px;
 }
 
-/* A thing that fades and rises in when its `data-on` turns true */
 .wp-demo .wp-in {
   will-change: transform;
   opacity: 0;
@@ -47,7 +44,6 @@
   transform: none;
 }
 
-/* A thing that steps back when something else is the story */
 .wp-demo .wp-dim {
   transition: opacity 300ms ease;
 }

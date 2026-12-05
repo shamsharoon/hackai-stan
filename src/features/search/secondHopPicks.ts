@@ -4,14 +4,9 @@ import { describeInteractions } from "@/features/maps/interactions";
 import type { MapPerson } from "@/features/maps/types";
 import { readTie, scorePath, type Tie } from "@/features/search/tieStrength";
 
-// Who a second hop asks about: the few people on the map most likely to know
-// someone at the target. Plain code, so the choice is the same on every read
-// and can be shown with its reason.
-
 export type SecondHopPick = {
   personId: string;
   name: string;
-  // Why this person was picked, in one line.
   reason: string;
   profileLink: string | null;
   company: string | null;
@@ -19,7 +14,6 @@ export type SecondHopPick = {
 
 type Scored = { pick: SecondHopPick; readable: number; strength: number };
 
-// "Collabed on Hum AI · at Vercel"
 function describePick(
   person: MapPerson,
   tie: Tie,
@@ -37,9 +31,6 @@ function describePick(
   return `${how} · at ${company}`;
 }
 
-// The one link Autumn is given for a person. LinkedIn sits behind a sign-in,
-// so a GitHub page or a personal site, where collaborators are listed in the
-// open, goes first when the person has one.
 function readableLink(person: MapPerson): string | null {
   for (const link of person.profileLinks) {
     if (!link.toLowerCase().includes("linkedin.com")) {
@@ -49,8 +40,6 @@ function readableLink(person: MapPerson): string | null {
   return person.profileLinks[0] ?? null;
 }
 
-// A profile link and a company are what Autumn starts from, so people who have
-// them go first. Then the closer tie, because that person is easier to ask.
 function byUsefulness(a: Scored, b: Scored): number {
   if (a.readable !== b.readable) {
     return b.readable - a.readable;
@@ -83,7 +72,6 @@ export function pickConnections(
         company,
       },
       readable: Number(profileLink !== null) + Number(company !== null),
-      // The same edge for everyone, so only the tie to the creator decides.
       strength: scorePath({ tie, edgeKind: "NOW", hop: 1, now }),
     });
   }

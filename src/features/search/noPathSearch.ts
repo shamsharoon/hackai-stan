@@ -14,8 +14,6 @@ export type NoPathSearch = {
   people: MapPerson[];
 };
 
-// A search that found no path, with its map as the viewer may read it. The
-// second hop and Grow your network both start from here.
 export async function loadNoPathSearch(
   viewerId: string,
   searchId: string,

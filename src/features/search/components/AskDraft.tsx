@@ -43,19 +43,14 @@ function AskStatus(props: { ask: Ask; polishing: boolean }) {
   return null;
 }
 
-// The ask to the person the creator knows. The words can be changed before
-// they are copied or opened as an email.
 export function AskDraft(props: {
-  // Who the ask goes to and how to reach them.
   draft: Draft;
   ask: Ask;
-  // True while the model is rewriting this ask.
   polishing: boolean;
   onEdit: (field: "subject" | "body", value: string) => void;
 }) {
   const { draft, ask, polishing, onEdit } = props;
   const actionClass = buttonVariants({ variant: "ghost", size: "sm" });
-  // The rewrite fades in over the template instead of snapping.
   const swapClass =
     ask.origin === "polished" ? "animate-in fade-in-25 duration-300" : "";
 
@@ -63,9 +58,6 @@ export function AskDraft(props: {
     <section
       data-testid="ask"
       data-origin={ask.origin}
-      // Beside the map the ask shares a fixed height with the paths. The
-      // message gives up room before the paths do and scrolls inside, down
-      // to four lines. The minimum is that message plus the rows around it.
       className="flex shrink-[100] flex-col gap-2 xl:min-h-[12.5rem]"
     >
       <div className="flex shrink-0 items-center gap-3">

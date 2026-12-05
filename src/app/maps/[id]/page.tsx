@@ -14,8 +14,6 @@ function countLabel(count: number, one: string, many: string): string {
   return `${String(rounded)} ${rounded === 1 ? one : many}`;
 }
 
-// The saved map is read from the database on every request, so a refresh or a
-// new sign-in shows the same map.
 export default async function MapPage(props: {
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;

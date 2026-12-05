@@ -3,7 +3,6 @@
   inset: 0;
   display: flex;
   flex-direction: column;
-  /* The rail sits near the left edge, so the words under the demo line up with it */
   padding: 12px 4px 8px;
 }
 
@@ -11,7 +10,6 @@
   margin: 0;
 }
 
-/* A timeline: each step hangs off a thin rail, so the order reads at a glance */
 .wp-goal .wpd-timeline {
   display: flex;
   flex-direction: column;
@@ -95,7 +93,6 @@
   background: var(--ss-accent-soft);
 }
 
-/* Promote: the creator's post */
 .wp-goal .wpd-post {
   display: flex;
   align-items: center;
@@ -111,7 +108,6 @@
   gap: 2px;
 }
 
-/* Retail: a small street map with the shop lit */
 .wp-goal .wpd-map {
   position: relative;
   height: 64px;
@@ -168,7 +164,6 @@
   white-space: nowrap;
 }
 
-/* The result, on a hairline at the foot */
 .wp-goal .wpd-deal {
   display: flex;
   align-items: center;
@@ -178,7 +173,6 @@
   border-top: 1px solid var(--ss-line);
 }
 
-/* A fixed slot, so the row does not shift while the number rolls up */
 .wp-goal .wpd-total {
   display: inline-flex;
   min-width: 96px;
@@ -192,7 +186,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The loop's reset: the story fades as one, the rail and its dots stay */
 .wp-goal .wpd-scene[data-leaving="true"] .wp-in {
   opacity: 0;
   transform: none;

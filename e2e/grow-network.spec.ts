@@ -13,8 +13,6 @@ import { searchFor } from "./search-helpers";
 
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
-// On the fake Autumn a Grow run finds Maya Okafor, Daniel Reyes and Amara
-// Singh, and a second hop into a target with "nowhere" in it finds no one.
 const RUN_TIMEOUT = 40_000;
 const PEOPLE_TO_MEET = ["Amara Singh", "Daniel Reyes", "Maya Okafor"];
 
@@ -28,7 +26,6 @@ function peopleToMeet(page: Page): Locator {
   );
 }
 
-// Every card has a link that opens in a new tab and a draft with words in it.
 async function expectLinkAndDraft(page: Page): Promise<void> {
   for (const card of await suggestions(page).all()) {
     const link = card.getByTestId("grow-link");
@@ -55,11 +52,8 @@ test("a map with fewer than 10 people shows Grow your network, then three people
   ]);
   await startMap(page);
   await waitForMap(page);
-  // The page reads itself again when past jobs land. Wait that out, so the
-  // checks below only pass if these features refresh the map themselves.
   await waitForPastJobs(page);
 
-  // Before any search: who to talk to next, from the map itself.
   await expect(page.getByTestId("no-path")).toHaveAttribute(
     "data-reason",
     "small-network",
@@ -79,7 +73,6 @@ test("a map with fewer than 10 people shows Grow your network, then three people
   await expectLinkAndDraft(page);
   await expect(peopleToMeet(page)).toHaveCount(0);
 
-  // A search with no path skips the second hop and finds new people instead.
   await searchFor(page, "Figma");
 
   const hop = page.getByTestId("second-hop");
@@ -95,13 +88,11 @@ test("a map with fewer than 10 people shows Grow your network, then three people
   await expectLinkAndDraft(page);
   await expect(page.getByTestId("grow-note")).toContainText("11 credits used");
 
-  // They are on the map as people to meet, without a reload.
   await expect(peopleToMeet(page)).toHaveCount(3);
   for (const name of PEOPLE_TO_MEET) {
     await expect(peopleToMeet(page).filter({ hasText: name })).toHaveCount(1);
   }
 
-  // The draft can be changed, and Copy confirms in place.
   const card = suggestions(page).filter({ hasText: "Daniel Reyes" });
   const draft = card.getByTestId("grow-draft");
   await expect(draft).toHaveValue(/Daniel/);
@@ -122,8 +113,6 @@ test("a search with no path and no second hop ends in Grow your network", async 
   await addLink(page, "https://github.com/example-creator");
   await startMap(page);
   await waitForMap(page);
-  // The page reads itself again when past jobs land. Wait that out, so the
-  // checks below only pass if these features refresh the map themselves.
   await waitForPastJobs(page);
 
   await searchFor(page, "Nowhere Bakery");

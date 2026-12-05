@@ -10,20 +10,12 @@ import type { GrowSuggestion } from "@/features/grow/types";
 import { describeInteractions } from "@/features/maps/interactions";
 import type { MapPerson } from "@/features/maps/types";
 
-// Who to talk to next, worked out from the map alone. It costs nothing and
-// needs no service, so the panel always has something to show: with Autumn
-// not connected, on the shared demo map, and when research finds no one.
-
-// What ties someone to the creator today decides what to do with them next.
-// Listed in the order they are suggested: people who already engage but have
-// not bought come first, because one reply moves them the furthest.
 type OwnKind = "commenter" | "liker" | "quiet" | "buyer";
 const KIND_ORDER: OwnKind[] = ["commenter", "liker", "quiet", "buyer"];
 
 type Context = {
   person: MapPerson;
   first: string;
-  // What the search was for. Null on a small map nobody has searched yet.
   targetName: string | null;
   product: string | null;
 };
@@ -122,7 +114,6 @@ function kindOf(person: MapPerson): OwnKind {
   return "quiet";
 }
 
-// Comments count for more than likes: they take more effort to leave.
 function engagement(person: MapPerson): number {
   const comments = person.interactions.comments?.count ?? 0;
   const likes = person.interactions.likes?.count ?? 0;
@@ -139,8 +130,6 @@ function latestPurchaseDay(person: MapPerson): string {
   return latest;
 }
 
-// Within one kind: the most engaged first, then people with a known job, then
-// by name so the order is the same on every read.
 function byPromise(a: MapPerson, b: MapPerson): number {
   const engagementGap = engagement(b) - engagement(a);
   if (engagementGap !== 0) {
@@ -178,8 +167,6 @@ function listNames(names: string[]): string {
   return `${shown.join(", ")} and ${String(rest)} more`;
 }
 
-// One suggestion for the buyers as a group: they are the creator's warmest
-// people, and a comment from each is worth more than a note to one.
 function inviteBuyers(
   buyers: MapPerson[],
   product: string | null,
@@ -228,7 +215,6 @@ export function suggestFromMap(
     }
   }
 
-  // With two buyers or more, the last place goes to the invitation to all of them.
   const buyers = byKind.buyer;
   const invitesBuyers = buyers.length >= 2;
   const singles = invitesBuyers

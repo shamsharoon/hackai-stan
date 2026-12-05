@@ -18,7 +18,6 @@ export default defineTool({
       throw new Error("Nobody is signed in, so there is no map to search.");
     }
 
-    // Loaded here so the database client stays out of the agent's cold start.
     const { findConnectionForViewer } =
       await import("@/features/agent/findConnectionForViewer");
 

@@ -17,7 +17,6 @@ test("searching a company someone works at lights the path, with the why, a sour
   await openDemoMap(page);
   await searchFor(page, "Notion");
 
-  // The path is lit and everyone off it steps back.
   await expect(page.getByTestId("network-map")).toHaveAttribute(
     "data-highlighted",
     "true",
@@ -32,7 +31,6 @@ test("searching a company someone works at lights the path, with the why, a sour
   await expect(priya).toHaveCSS("opacity", "1");
   await expect(offPath).not.toHaveCSS("opacity", "1");
 
-  // The card says why, with a source that opens in a new tab.
   const topCard = pathCards(page).first();
   await expect(topCard.getByTestId("path-person")).toHaveText("Priya Raman");
   await expect(topCard.getByTestId("path-why")).toContainText(
@@ -43,7 +41,6 @@ test("searching a company someone works at lights the path, with the why, a sour
   await expect(source).toHaveAttribute("href", /^https?:\/\//);
   await expect(source).toHaveAttribute("target", "_blank");
 
-  // The ask is to the person in the middle, about the company.
   await expect(page.getByTestId("ask-to")).toHaveText("Priya Raman");
   await expect(page.getByTestId("ask-subject")).toHaveValue(/Notion/);
   await expect(page.getByTestId("ask-body")).toHaveValue(/Hi Priya/);

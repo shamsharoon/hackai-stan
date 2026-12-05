@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# Gets this checkout ready to run, from any state, including a fresh clone:
-# packages, the local Supabase stack, .env, this checkout's database,
-# migrations and the demo seed. Safe to run again and again.
-#
-# One Supabase stack (project "warm-path", ports 544xx) serves every checkout on
-# the machine. Sign-in users are shared. Each checkout gets its own database
-# inside that stack, named after its folder, so parallel worktrees never share rows.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -18,15 +11,12 @@ if [ ! -d node_modules ] || [ pnpm-lock.yaml -nt node_modules/.modules.yaml ]; t
   say "installing packages"
   pnpm install >&2
 fi
-# The Prisma client is generated code and not in git. Rebuild it when it is
-# missing or older than the schema.
 if [ ! -d src/generated/prisma ] || [ prisma/schema.prisma -nt src/generated/prisma/client.ts ]; then
   pnpm exec prisma generate >&2
 fi
 
 touch .env
 
-# Prints the value of KEY from .env, without quotes. Empty when missing.
 env_file_value() {
   local line
   line="$(grep -E "^$1=" .env | tail -n 1 || true)"
@@ -36,15 +26,12 @@ env_file_value() {
   echo "$line"
 }
 
-# Adds KEY to .env only when it has no value yet. A value that is already there
-# is never replaced.
 set_if_missing() {
   local key="$1" value="$2"
   if [ -n "$(env_file_value "$key")" ]; then
     return
   fi
   grep -v -E "^${key}=" .env > .env.tmp || true
-  # Keep the last line of the old file from running into the new one.
   if [ -s .env.tmp ] && [ -n "$(tail -c 1 .env.tmp)" ]; then
     echo >> .env.tmp
   fi
@@ -62,7 +49,6 @@ uses_local_supabase() {
   esac
 }
 
-# Prints KEY from `supabase status`. Empty when the stack is not running.
 supabase_status_value() {
   local line
   line="$(echo "$SUPABASE_STATUS" | grep -E "^$1=" | tail -n 1 || true)"
@@ -85,8 +71,6 @@ if uses_local_supabase; then
 
   if ! read_supabase_status; then
     say "starting the local Supabase stack (first start pulls images and can take a few minutes)"
-    # Another checkout may be starting the same stack right now. If this start
-    # loses that race, the status check below still finds the stack.
     supabase start >&2 || true
     waited=0
     until read_supabase_status; do

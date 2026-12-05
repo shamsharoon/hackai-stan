@@ -5,8 +5,6 @@ import { DB_UTILS as SEARCH_DB } from "@/features/search/db/dbUtils";
 import type { Target } from "@/features/search/schema";
 import { DBError } from "@/server/errors";
 
-// What a second hop or a Grow run is looking for: the target of the search
-// that started it. Null when the run has no search, or the search is gone.
 export async function findRunTarget(
   run: ResearchRun,
 ): Promise<Result<Target | null, DBError>> {

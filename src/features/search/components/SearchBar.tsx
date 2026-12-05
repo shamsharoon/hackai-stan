@@ -13,14 +13,11 @@ import {
   goalOption,
 } from "@/features/search/goals";
 
-// The goal switch, the search box and a few searches to try. Owns no state:
-// the workbench holds the query and the goal.
 export function SearchBar(props: {
   query: string;
   goal: Goal;
   examples: string[];
   searching: boolean;
-  // A failed search says why here, under the box it was typed in.
   errorMessage: string | null;
   onQueryChange: (query: string) => void;
   onGoalChange: (goal: Goal) => void;
@@ -45,8 +42,6 @@ export function SearchBar(props: {
           spacing={1}
           value={[props.goal]}
           onValueChange={(pressed) => {
-            // Pressing the goal that is already on would clear it. One goal
-            // is always on.
             const next = goalFromSwitch(pressed[0]);
             if (next !== null) {
               props.onGoalChange(next);

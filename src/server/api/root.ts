@@ -7,8 +7,6 @@ import { researchRouter } from "@/features/research/router";
 import { searchRouter } from "@/features/search/router";
 import { createTRPCRouter } from "@/server/api/trpc";
 
-// One router per feature. Add procedures in src/features/<feature>/router.ts,
-// never here.
 export const appRouter = createTRPCRouter({
   auth: authRouter,
   maps: mapsRouter,

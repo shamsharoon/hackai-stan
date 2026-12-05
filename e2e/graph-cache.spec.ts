@@ -11,7 +11,6 @@ import {
   waitForPastJobs,
 } from "./mapping-helpers";
 
-// The fake charges 3 credits a person for the map and 3 more for past jobs.
 const CREDITS_PER_PERSON = 6;
 
 test("a person researched once is reused on a second map, marked cached, for no credits", async ({

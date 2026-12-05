@@ -1,12 +1,7 @@
 import { AppError, type NotConnectedError } from "@/server/errors";
 
-// Failures from Autumn, the research service. Callers branch on the class:
-// out of credits and rate limited need their own message, the rest are generic.
-
 export class AutumnError extends AppError {
-  // Autumn's own stable code ("task_not_found", "invalid_request"), when it sent one.
   readonly apiCode: string | null;
-  // True when sending the same request again later can work.
   readonly retryable: boolean;
 
   constructor(
@@ -49,5 +44,4 @@ export class AutumnRateLimitedError extends AutumnError {
   }
 }
 
-// What every client method can fail with. A rejected key reads as not connected.
 export type AutumnFailure = AutumnError | NotConnectedError;

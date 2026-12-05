@@ -27,7 +27,6 @@ test("deleting a map removes it from the list, and it no longer opens", async ({
   const dialog = page.getByTestId("delete-map-dialog");
   await expect(dialog).toContainText("to-delete.csv");
 
-  // Cancel keeps the map.
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId("map-name")).toHaveText("to-delete.csv");

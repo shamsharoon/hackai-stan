@@ -21,7 +21,6 @@ import {
 } from "@/features/research/testing/network";
 import { NotConnectedError } from "@/server/errors";
 
-// What the fake charges for a Grow run: 2 to start and 3 for each of 3 people.
 const GROW_CREDITS = 11;
 
 function connected(client: AutumnClient): Result<AutumnClient, never> {
@@ -52,7 +51,6 @@ async function suggestions(
   return found.val;
 }
 
-// A small network: two buyers, one regular commenter and one liker.
 function smallAudience() {
   return [
     newMember("Ada Buyer"),
@@ -126,7 +124,6 @@ describe("growing a network with research", () => {
     for (const person of toMeet) {
       expect(person.suggestion?.url).toMatch(/^https:\/\//);
       expect(person.suggestion?.draft).toContain(person.name.split(" ")[0]);
-      // The creator sells this, and the draft says who they are with it.
       expect(person.suggestion?.draft).toContain("Creator Program");
     }
 

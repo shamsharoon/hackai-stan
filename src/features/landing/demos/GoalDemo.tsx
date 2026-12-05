@@ -8,16 +8,11 @@ import { DEMO_SIZES } from "@/features/landing/demos/sizes";
 import "./demo.css";
 import "./goal-demo.css";
 
-// Each goal as a short story, ported from the team slides: the path is found,
-// you ask the person you know, they make the intro, the target responds in its
-// own way, and the result lands. All people and businesses here are made up.
-
 export type GoalName = "promote" | "partner" | "retail";
 
 type Message = { from: string; to: string; text: string };
 
 type Goal = {
-  // Its place in the row. The three stories take turns, so one moves at a time.
   turn: number;
   via: string;
   target: string;
@@ -86,11 +81,9 @@ const GOALS: Record<GoalName, Goal> = {
   },
 };
 
-// 1 path found, 2 you ask, 3 the intro, 4 the target responds, 5 result, 6 total rolls up.
 const LAST_STEP = 6;
 const STEP_MS = 750;
 const CLEAR_MS = 450;
-// How long one story takes to clear and play, plus a breath before the next.
 const TURN_MS = CLEAR_MS + LAST_STEP * STEP_MS + 700;
 const LAST_TURN = 2;
 
@@ -98,8 +91,6 @@ type State = { step: number; leaving: boolean };
 
 const DONE: State = { step: LAST_STEP, leaving: false };
 
-// Every story rests finished. On its turn it clears and plays again, then waits
-// out the other two, so all three loops stay the same length.
 function makeScript(turn: number) {
   return async function script(act: Act<State>) {
     await act.wait(600 + turn * TURN_MS);
@@ -150,7 +141,6 @@ function MessageBubble({
   );
 }
 
-// What the target does, different for each goal.
 function Response({ name, shown }: { name: GoalName; shown: boolean }) {
   if (name === "promote") {
     return (

@@ -5,8 +5,6 @@ import { cookies } from "next/headers";
 
 import { env } from "@/env";
 
-// A Supabase client for one request. It reads the session from the request
-// cookies and writes refreshed ones back.
 export async function createSupabaseServerClient() {
   const cookieStore = await cookies();
 

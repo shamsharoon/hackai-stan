@@ -1,9 +1,6 @@
 import { CopyButton } from "@/components/copy-button";
 
-// The one command that adds this app to Claude Code. The person swaps <key>
-// for a key they made above.
 export function McpSetupSnippet(props: { appUrl: string }) {
-  // Each part stays whole when the line wraps, so a flag never splits from its dashes.
   const parts = [
     "claude mcp add --transport http warm-path",
     `${props.appUrl}/api/mcp`,

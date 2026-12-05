@@ -10,8 +10,6 @@ import { NotConnectedError } from "@/server/errors";
 
 const CONFIRM_PATH = "/auth/confirm";
 
-// Dev and browser tests: make the link ourselves, send no email, and print it.
-// The browser tests read this exact line from the server log.
 async function logDevSignInLink(input: {
   email: string;
   origin: string;
@@ -54,7 +52,6 @@ async function emailSignInLink(input: {
   return Ok("email");
 }
 
-// Starts a magic-link sign-in. `origin` is the address the link points back to.
 export async function requestSignIn(input: {
   email: string;
   origin: string;

@@ -17,10 +17,6 @@ function isResearching(progress: MapProgress | undefined): boolean {
   );
 }
 
-// A map's research progress, polled while anything is still running. Each poll
-// also moves the research forward on the server, so the map only advances
-// while a page is open. Polling pauses while the tab is hidden and picks up
-// when it is shown again.
 export function useMapProgress(mapId: string) {
   const trpc = useTRPC();
   return useQuery(

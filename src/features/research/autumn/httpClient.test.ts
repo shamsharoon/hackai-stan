@@ -21,8 +21,6 @@ type Reply = {
   headers?: Record<string, string>;
 };
 
-// Stands in for Autumn's servers. It answers each request in order and keeps
-// what was sent.
 function stubAutumn(replies: Reply[]) {
   const calls: Call[] = [];
   const queue = [...replies];
@@ -53,9 +51,6 @@ function stubAutumn(replies: Reply[]) {
   return { client, calls };
 }
 
-// One output row in the shape the real API sent on 2026-12-05, with made-up
-// people. A cell holds a value and a source id, an empty cell holds a reason,
-// and Autumn adds rule_* columns of its own.
 const TEAMMATE_ROW = {
   name: { value: "Avery Stone", source_id: "b275e" },
   relation: { value: "hackathon teammate", source_id: "b275e" },
