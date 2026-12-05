@@ -14,6 +14,8 @@ export default defineConfig([
     "src/generated/**",
     "test-results/**",
     "playwright-report/**",
+    // The vendored Stageshow kit is checked upstream (see its README.md).
+    "src/components/stageshow/**",
     // Other checkouts of this repo live here while agents work in parallel.
     ".claude/**",
   ]),
