@@ -8,14 +8,13 @@ function createPrismaClient() {
   return new PrismaClient({ adapter });
 }
 
-// Dev reloads modules on every edit. Keeping one client on globalThis stops
-// each reload from opening a new connection pool.
+// Next builds pages and route handlers as separate bundles, and each bundle
+// runs this file. Keeping the client on globalThis gives the whole process one
+// connection pool. In dev it also survives the reload after every edit.
 const globalForPrisma = globalThis as typeof globalThis & {
   prisma?: PrismaClient;
 };
 
 export const db = globalForPrisma.prisma ?? createPrismaClient();
 
-if (env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = db;
-}
+globalForPrisma.prisma = db;
