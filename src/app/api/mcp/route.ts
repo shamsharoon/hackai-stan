@@ -46,7 +46,12 @@ const mcpHandler = createMcpHandler(
       },
     );
   },
-  { serverInfo: { name: "warm-path", version: "1.0.0" } },
+  {
+    serverInfo: { name: "warm-path", version: "1.0.0" },
+    // The tool list never changes, so there is nothing to push. Without this
+    // a client holds one request open for as long as it stays connected.
+    maxSubscriptions: 0,
+  },
 );
 
 async function verifyToken(_request: Request, bearerToken?: string) {
