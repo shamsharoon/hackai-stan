@@ -7,7 +7,7 @@ export default defineConfig({
     alias: { "@": path.resolve(import.meta.dirname, "src") },
   },
   test: {
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "prisma/**/*.test.ts"],
     environment: "node",
     env: { SKIP_ENV_VALIDATION: "1" },
   },
