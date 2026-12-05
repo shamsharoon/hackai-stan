@@ -35,9 +35,26 @@ test("with no keys the seeded demo map opens with people on it", async ({
   expect(await people.count()).toBeGreaterThan(10);
 });
 
-// Last step of the runs-without-keys feature. The Search worker turns this on
-// once search exists: type "Notion" on the demo map and expect a path card.
-test.fixme("search the seeded demo map and see a path", async ({ page }) => {
+test("with no keys a search of the seeded demo map finds a path and drafts the ask", async ({
+  page,
+}) => {
   await signIn(page, uniqueEmail("nokeys-search"));
   await openDemoMap(page);
+
+  await page.getByTestId("search-input").fill("Notion");
+  await page.getByTestId("search-input").press("Enter");
+
+  const topCard = page.getByTestId("path-card").first();
+  await expect(topCard.getByTestId("path-person")).toHaveText("Priya Raman");
+  await expect(topCard.getByTestId("path-why")).toContainText("now at Notion");
+  await expect(
+    page.getByTestId("map-node-person").filter({ hasText: "Priya Raman" }),
+  ).toHaveAttribute("data-lit", "true");
+
+  // With no model the ask is the template, shown as it is.
+  await expect(page.getByTestId("ask-body")).toHaveValue(/Hi Priya/);
+  await expect(page.getByTestId("ask")).toHaveAttribute(
+    "data-origin",
+    "template",
+  );
 });
