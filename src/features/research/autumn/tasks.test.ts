@@ -11,6 +11,7 @@ import {
   parseMapResearchRow,
   parsePastJobsRow,
   parseSecondHopRow,
+  readMapResearchRows,
   toLookupKey,
 } from "./tasks";
 
@@ -249,6 +250,68 @@ describe("past jobs", () => {
     const skipped = parsePastJobsRow(rowOf({ past_company_1: "Shopify" }));
 
     expect(skipped.val).toEqual({ rowId: "0", reason: "no_name" });
+  });
+});
+
+describe("reading a finished map research turn", () => {
+  const knownBuyer: PersonInput = {
+    identityKey: toLookupKey(BUYER),
+    name: BUYER.name,
+    kind: "KNOWN",
+    hop: 1,
+    viaPersonId: null,
+    profileLinks: [],
+    email: BUYER.email,
+    handle: BUYER.handle,
+    platform: BUYER.platform,
+    relation: "Bought Starter Kit",
+    sharedContext: "Starter Kit",
+    interactions: BUYER.interactions,
+    currentRole: null,
+    sources: [],
+    cached: false,
+    suggestion: null,
+    affiliations: [],
+  };
+
+  it("merges lookups onto the audience, keeps found people, and adds past employers", () => {
+    const rows = [
+      rowOf({
+        name: "Dana W.",
+        lookup_key: toLookupKey(BUYER),
+        current_company: "Notion",
+        past_company_1: "RBC",
+      }),
+      rowOf({
+        name: "Avery Stone",
+        relation: "hackathon teammate",
+        current_company: "Shopify",
+      }),
+      rowOf({ name: null }),
+      rowOf({ name: "Mystery Person", lookup_key: "email:nobody@example.com" }),
+    ];
+
+    const result = readMapResearchRows(rows, [knownBuyer]);
+
+    expect(result.people).toHaveLength(2);
+    expect(result.people[0]).toMatchObject({
+      identityKey: knownBuyer.identityKey,
+      name: "Dana Whitfield",
+      interactions: BUYER.interactions,
+      affiliations: [
+        { entityName: "Notion", kind: "NOW" },
+        { entityName: "RBC", kind: "BEFORE" },
+      ],
+    });
+    expect(result.people[1]).toMatchObject({
+      identityKey: "name:avery-stone",
+      relation: "hackathon teammate",
+      affiliations: [{ entityName: "Shopify", kind: "NOW" }],
+    });
+    expect(result.skipped).toEqual([
+      { rowId: "0", reason: "no_name" },
+      { rowId: "0", reason: "unknown_lookup_key" },
+    ]);
   });
 });
 
