@@ -1,0 +1,239 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+
+  sessions Session[]
+  mcpKeys  McpKey[]
+  maps     Map[]
+  searches Search[]
+}
+
+model MagicLinkToken {
+  id        String    @id @default(cuid())
+  email     String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model McpKey {
+  id        String    @id @default(cuid())
+  userId    String
+  keyHash   String    @unique
+  prefix    String
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+enum MapStatus {
+  MAPPING
+  READY
+  FAILED
+}
+
+model Map {
+  id               String    @id @default(cuid())
+  // Null for the demo map, which every signed-in user can read.
+  ownerId          String?
+  isDemo           Boolean   @default(false)
+  name             String
+  links            String[]
+  audienceFileName String?
+  status           MapStatus @default(MAPPING)
+  creditsUsed      Float     @default(0)
+  failureReason    String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  owner    User?         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  people   Person[]
+  runs     ResearchRun[]
+  searches Search[]
+
+  @@index([ownerId])
+}
+
+enum ResearchRunKind {
+  MAP_RESEARCH
+  PAST_JOBS
+  SECOND_HOP
+  GROW
+}
+
+enum ResearchRunStatus {
+  RUNNING
+  DONE
+  FAILED
+}
+
+// One row per Autumn turn. This is the state machine for all long work.
+model ResearchRun {
+  id           String            @id @default(cuid())
+  mapId        String
+  searchId     String?
+  kind         ResearchRunKind
+  status       ResearchRunStatus @default(RUNNING)
+  autumnTaskId String?
+  // Where the last getRows call stopped, so a poll only reads new rows.
+  rowsCursor   String?
+  message      String?
+  rowsSaved    Int               @default(0)
+  creditsUsed  Float             @default(0)
+  error        String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  map    Map     @relation(fields: [mapId], references: [id], onDelete: Cascade)
+  search Search? @relation(fields: [searchId], references: [id], onDelete: Cascade)
+
+  @@index([mapId])
+  @@index([searchId])
+}
+
+enum PersonKind {
+  KNOWN
+  TO_MEET
+}
+
+model Person {
+  id            String     @id @default(cuid())
+  mapId         String
+  // Stable key for one person inside one map. Built by toIdentityKey.
+  identityKey   String
+  name          String
+  kind          PersonKind @default(KNOWN)
+  hop           Int        @default(1)
+  viaPersonId   String?
+  profileLinks  String[]
+  email         String?
+  handle        String?
+  platform      String?
+  relation      String?
+  sharedContext String?
+  // JSON, shape: Interactions in src/features/maps/types.ts
+  interactions  Json
+  currentRole   String?
+  // JSON, shape: PersonSource[] in src/features/maps/types.ts
+  sources       Json
+  cached        Boolean    @default(false)
+  // JSON, shape: Suggestion in src/features/maps/types.ts. Only for TO_MEET people.
+  suggestion    Json?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  map          Map           @relation(fields: [mapId], references: [id], onDelete: Cascade)
+  viaPerson    Person?       @relation("SecondHop", fields: [viaPersonId], references: [id], onDelete: SetNull)
+  introduces   Person[]      @relation("SecondHop")
+  affiliations Affiliation[]
+
+  // The unique index starts with mapId, so it also serves lookups by map.
+  @@unique([mapId, identityKey])
+}
+
+enum AffiliationKind {
+  NOW
+  BEFORE
+  COLLAB
+}
+
+// Companies, creators and shops on the map all come from this table.
+model Affiliation {
+  id         String          @id @default(cuid())
+  personId   String
+  entityName String
+  // Normalised name. Built by toEntityKey.
+  entityKey  String
+  kind       AffiliationKind
+  role       String?
+  sourceUrl  String?
+  createdAt  DateTime        @default(now())
+
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@unique([personId, entityKey, kind])
+  @@index([entityKey])
+}
+
+enum Goal {
+  PROMOTE
+  PARTNER
+  RETAIL
+}
+
+enum SearchOutcome {
+  direct
+  second_hop
+  none
+}
+
+model Search {
+  id          String         @id @default(cuid())
+  mapId       String
+  // Who ran it. The demo map is shared, so the map alone does not say.
+  userId      String?
+  goal        Goal
+  query       String
+  // JSON, shape: Target in src/features/search/schema.ts
+  target      Json?
+  // Null while a second hop is still running.
+  outcome     SearchOutcome?
+  // JSON, shape: Path[] in src/features/search/schema.ts
+  paths       Json
+  // JSON, shape: Draft in src/features/search/schema.ts
+  draft       Json?
+  creditsUsed Float          @default(0)
+  sentAt      DateTime?
+  createdAt   DateTime       @default(now())
+
+  map  Map           @relation(fields: [mapId], references: [id], onDelete: Cascade)
+  user User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  runs ResearchRun[]
+
+  @@index([mapId])
+  @@index([userId])
+}
+
+// Our own knowledge graph. Public facts only, shared across maps.
+model CachedPerson {
+  id        String   @id @default(cuid())
+  // Profile URLs, "email:x" and "handle:platform:x".
+  keys      String[]
+  data      Json
+  fetchedAt DateTime @default(now())
+
+  @@index([keys], type: Gin)
+}
+
+model CachedCompany {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  data      Json
+  fetchedAt DateTime @default(now())
+}
