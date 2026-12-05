@@ -49,7 +49,6 @@ export default async function SettingsPage() {
   if (keys.err) {
     console.error("[settings] could not list MCP keys", keys.val.cause);
   }
-  const initialKeys = keys.ok ? keys.val : [];
 
   return (
     <AppShell>
@@ -82,7 +81,16 @@ export default async function SettingsPage() {
       <section className="flex flex-col gap-2">
         <SectionLabel>MCP keys</SectionLabel>
         <div>
-          <McpKeys initialKeys={initialKeys} />
+          {keys.ok ? (
+            <McpKeys initialKeys={keys.val} />
+          ) : (
+            <p
+              data-testid="mcp-keys-error"
+              className="text-destructive py-3 text-[13px]"
+            >
+              Could not load your keys. Reload to try again.
+            </p>
+          )}
           <McpSetupSnippet appUrl={await appUrl()} />
         </div>
       </section>
