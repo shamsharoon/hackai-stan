@@ -1,8 +1,7 @@
-import { requestMagicLinkProcedure } from "@/features/auth/procedures/requestMagicLink";
-import { signOutProcedure } from "@/features/auth/procedures/signOut";
-import { createTRPCRouter } from "@/server/api/trpc";
+import { createTRPCRouter, publicProcedure } from "@/server/api/trpc";
 
+// Signing in and out are server actions in ./actions.ts, because they set cookies.
 export const authRouter = createTRPCRouter({
-  requestMagicLink: requestMagicLinkProcedure,
-  signOut: signOutProcedure,
+  // Null when signed out.
+  viewer: publicProcedure.query(({ ctx }) => ctx.viewer),
 });

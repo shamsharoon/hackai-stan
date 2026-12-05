@@ -1,3 +1,4 @@
+import { agentRouter } from "@/features/agent/router";
 import { authRouter } from "@/features/auth/router";
 import { mapsRouter } from "@/features/maps/router";
 import { mcpKeysRouter } from "@/features/mcp/router";
@@ -13,6 +14,7 @@ export const appRouter = createTRPCRouter({
   research: researchRouter,
   search: searchRouter,
   mcpKeys: mcpKeysRouter,
+  agent: agentRouter,
 });
 
 export type AppRouter = typeof appRouter;
