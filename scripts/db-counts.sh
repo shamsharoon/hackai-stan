@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Prints the row count of every seeded table. Run it before and after `pnpm db:seed`
-# to check the seed changes nothing the second time.
+# Prints the row count of every seeded table. Run it before and after
+# `pnpm db:seed` to check the seed changes nothing the second time.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -14,7 +14,8 @@ if [ -z "$url" ]; then
   exit 1
 fi
 
-psql "$url" -tA -F ' ' -c '
+project_id="$(sed -n -E 's/^project_id = "(.*)"$/\1/p' supabase/config.toml)"
+docker exec "supabase_db_${project_id}" psql -U postgres -d "${url##*/}" -tA -F ' ' -c '
   select $$Map$$, count(*) from "Map"
   union all select $$Person$$, count(*) from "Person"
   union all select $$Affiliation$$, count(*) from "Affiliation"
