@@ -98,4 +98,17 @@ export const DB_UTILS = {
       return Err(new DBError(cause));
     }
   },
+
+  // Replaces the saved ask, for example with the model's rewrite.
+  async updateDraft(
+    searchId: string,
+    draft: Draft,
+  ): Promise<Result<void, DBError>> {
+    try {
+      await db.search.update({ where: { id: searchId }, data: { draft } });
+      return Ok.EMPTY;
+    } catch (cause) {
+      return Err(new DBError(cause));
+    }
+  },
 };
