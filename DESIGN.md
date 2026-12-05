@@ -15,7 +15,7 @@ Shared taste lives in `~/.codex/DESIGN.md` and the `shams-design` skill. This fi
 
 - Sign-in (`/`): wordmark, one line, email, button. The "check your email" state replaces the form in place.
 - Map your network (`/maps/new`) and Settings: the narrow 640px column from `PageShell`.
-- Map page (`/maps/[id]`): a workbench. `AppShell wide` uses the full window. The network map is the dominant surface and the results panel (paths, why, the ask) sits beside it. On a phone the panel stacks under the map.
+- Map page (`/maps/[id]`): a workbench. `AppShell wide` uses the full window. The goal switch and the search box come first, across the top. The network map is the dominant surface and the results panel (paths, why, the ask) sits beside it. From 1280px wide the two fill the rest of the window and each scrolls on its own, so the search, the lit path and the ask share one view. Before a search there is no panel and the map takes the full width. Narrower, and on a phone, the panel stacks under the search and above the map, and the page scrolls.
 - Header: serif wordmark on the left, Maps and Settings on the right.
 
 ## Network map
