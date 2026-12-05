@@ -1,11 +1,13 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { EmptyState } from "@/components/empty-state";
 import { SectionLabel } from "@/components/section-label";
 import { SMALL_NETWORK_THRESHOLD } from "@/config/choices";
+import { countKnown } from "@/features/grow/network";
 import { NetworkMap } from "@/features/map-view/NetworkMap";
 import type { Goal, MapPerson, MapSummary } from "@/features/maps/types";
 import { AskDraft } from "@/features/search/components/AskDraft";
@@ -138,6 +140,18 @@ export function MapWorkbench(props: {
     [paths, activePersonId],
   );
 
+  // A second hop saves a new person after this page was read. When a result
+  // leads through someone the page does not have yet, read the page again so
+  // the map can draw the path.
+  const router = useRouter();
+  const pathPersonIsMissing =
+    activePersonId !== null && findPerson(people, activePersonId) === null;
+  useEffect(() => {
+    if (pathPersonIsMissing) {
+      router.refresh();
+    }
+  }, [pathPersonIsMissing, router]);
+
   function search(nextQuery: string, nextGoal: Goal) {
     const trimmed = nextQuery.trim();
     if (trimmed === "") {
@@ -212,7 +226,8 @@ export function MapWorkbench(props: {
   }, [selectedPersonId]);
 
   const selectedPerson = findPerson(people, selectedPersonId);
-  const isSmallNetwork = map.peopleCount < SMALL_NETWORK_THRESHOLD;
+  // People to meet are suggestions, so they do not count.
+  const isSmallNetwork = countKnown(people) < SMALL_NETWORK_THRESHOLD;
 
   let panel: React.ReactNode;
   if (isMapping) {
@@ -228,7 +243,15 @@ export function MapWorkbench(props: {
       />
     );
   } else if (result !== null && result.search.outcome === "none") {
-    panel = <NoPathPanel map={map} search={result.search} />;
+    panel = (
+      <NoPathPanel
+        key={result.search.searchId}
+        map={map}
+        people={people}
+        search={result.search}
+        onSearchAgain={search}
+      />
+    );
   } else if (result !== null) {
     panel = (
       <ResultPanel
@@ -254,7 +277,14 @@ export function MapWorkbench(props: {
       </div>
     );
   } else if (isSmallNetwork) {
-    panel = <NoPathPanel map={map} search={null} />;
+    panel = (
+      <NoPathPanel
+        map={map}
+        people={people}
+        search={null}
+        onSearchAgain={search}
+      />
+    );
   } else {
     // Nothing to show yet, so the map takes the whole width.
     panel = null;

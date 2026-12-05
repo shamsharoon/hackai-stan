@@ -1,7 +1,13 @@
 import { Err, Ok, type Result } from "ts-results";
 import { z } from "zod";
 
+import { hideNames, showNames, type NameToken } from "@/features/ai/nameTokens";
 import { chatJson, ModelError } from "@/features/ai/openrouter";
+import {
+  findRewriteProblem,
+  GOAL_WORDS,
+  type Message,
+} from "@/features/ai/rewriteCheck";
 import type { Goal } from "@/features/maps/types";
 import type { Draft, Path } from "@/features/search/schema";
 import type { NotConnectedError } from "@/server/errors";
@@ -31,47 +37,52 @@ const GOAL_AIMS: Record<Goal, string> = {
 };
 
 const SYSTEM_PROMPT = [
-  "You rewrite a short message from a creator to someone they already know, asking for an introduction.",
-  "Make it warmer and more specific, in the voice of a real person writing to a friendly contact.",
-  "Rules:",
-  "- Use only the facts given. Do not add names, numbers, products, dates, job titles or claims that are not there.",
-  "- Keep every person and company name exactly as written.",
-  "- Keep the same ask, to the same person, signed with the same name.",
-  `- The body is under ${String(MAX_WORDS)} words, in plain text with blank lines between paragraphs.`,
-  "- No long dashes, no emoji, no exclamation marks, no hype.",
+  "Rewrite a creator's short message to someone they know, asking for an introduction.",
+  "Make it warmer, the way a person writes to a friendly contact. Change how it is said, never what it says.",
+  "- Names are tokens such as {{TO_FIRST}}. Copy each one exactly. Never write a name yourself.",
+  "- Reword each sentence of the message in your own words. Drop none and add none: no wishes or hopes, no new facts, names, numbers, dates or claims. The ask stays a direct question.",
+  "- Copy product names and numbers exactly. A past job stays in the past tense.",
+  `- Body under ${String(MAX_WORDS)} words, plain text, blank lines between paragraphs.`,
+  "- No emoji, no exclamation marks, no hype.",
   'Reply with JSON only: {"subject": string, "body": string}.',
 ].join("\n");
 
-function describeFacts(input: PolishDraftInput): string {
-  const { draft, path, goal, creatorName } = input;
-  const facts = [
-    `From: ${creatorName}`,
-    `To: ${draft.toName}`,
-    `How they are tied: ${path.why}`,
-    `The creator wants to: ${GOAL_AIMS[goal]}`,
+function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0] ?? name;
+}
+
+// Every name in the ask, with the token the model sees instead.
+// A company's name gets one too: the target can be a creator, whose name the
+// account would blank out like any other person's.
+function nameTokensFor(input: PolishDraftInput): NameToken[] {
+  const { draft, path, creatorName } = input;
+  const tokens: NameToken[] = [
+    { token: "{{TO}}", name: draft.toName },
+    { token: "{{TO_FIRST}}", name: firstName(draft.toName) },
+    { token: "{{ME}}", name: creatorName },
   ];
   if (path.viaPersonName !== null) {
-    facts.push(
-      `${draft.toName} knows ${path.personName}, and the ask is an introduction to ${path.personName}.`,
-    );
+    // On a 2-hop path the ask goes to the person in between, and this is the
+    // person they know.
+    tokens.push({ token: "{{CONTACT}}", name: path.personName });
   }
+  if (path.entityName !== null) {
+    tokens.push({ token: "{{TARGET}}", name: path.entityName });
+  }
+  return tokens;
+}
 
+// What the model reads: the goal, then the template ask. The ask is the only
+// source of facts, so the rewrite has nothing else to draw on.
+function describeAsk(input: PolishDraftInput): string {
+  const { draft, goal } = input;
   return [
-    "Facts:",
-    ...facts,
+    `Goal: ${GOAL_AIMS[goal]}. Keep the word "${GOAL_WORDS[goal].word}".`,
     "",
     `Subject: ${draft.subject}`,
     "",
     draft.body,
   ].join("\n");
-}
-
-// The name the ask is about. A rewrite that loses it is asking for something else.
-function nameToKeep(path: Path): string | null {
-  if (path.hop === 2) {
-    return path.personName;
-  }
-  return path.entityName;
 }
 
 function withoutLongDashes(text: string): string {
@@ -87,9 +98,12 @@ function countWords(text: string): number {
 export async function polishDraft(
   input: PolishDraftInput,
 ): Promise<Result<PolishedDraft, NotConnectedError | ModelError>> {
+  const tokens = nameTokensFor(input);
+  const prompt = hideNames(describeAsk(input), tokens);
+
   const answer = await chatJson({
     system: SYSTEM_PROMPT,
-    user: describeFacts(input),
+    user: prompt,
     schemaName: "draft",
     schema: polishedDraftSchema,
     maxTokens: 600,
@@ -99,22 +113,26 @@ export async function polishDraft(
     return Err(answer.val);
   }
 
-  const polished: PolishedDraft = {
+  const rewrite: Message = {
     subject: withoutLongDashes(answer.val.subject).trim(),
     body: withoutLongDashes(answer.val.body).trim(),
   };
-
-  if (polished.subject === "" || polished.body === "") {
-    return Err(new ModelError(polished, "The rewrite came back empty."));
+  const problem = findRewriteProblem(rewrite, {
+    prompt,
+    body: hideNames(input.draft.body, tokens),
+    goal: input.goal,
+  });
+  if (problem !== null) {
+    return Err(new ModelError(rewrite, problem));
   }
+
+  const polished: PolishedDraft = {
+    subject: showNames(rewrite.subject, tokens),
+    body: showNames(rewrite.body, tokens),
+  };
+  // Counted with the names back in: a token is one word, a name can be two.
   if (countWords(polished.body) > MAX_WORDS) {
     return Err(new ModelError(polished, "The rewrite came back too long."));
-  }
-  const kept = nameToKeep(input.path);
-  if (kept !== null && !polished.body.includes(kept)) {
-    return Err(
-      new ModelError(polished, "The rewrite dropped who the ask is about."),
-    );
   }
 
   return Ok(polished);

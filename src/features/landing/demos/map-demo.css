@@ -1,0 +1,223 @@
+.wp-map .ss-stage {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+}
+
+.wp-map .wpm-win {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  width: 888px;
+  height: 500px;
+  box-shadow: var(--ss-shadow-hero);
+}
+
+.wp-map .wpm-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 44px 16px 16px;
+}
+
+.wp-map .wpm-card,
+.wp-map .wpm-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wp-map .wpm-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.wp-map .wpm-row p {
+  margin: 0;
+  line-height: 1.35;
+}
+
+.wp-map .wpm-ask-text {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--ss-surface);
+  box-shadow: 0 0 0 1px var(--ss-line);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ss-text-strong);
+}
+
+.wp-map .wpm-graph {
+  position: relative;
+  will-change: transform;
+  margin: 30px 0 0 10px;
+}
+
+.wp-map .wpm-edges {
+  position: absolute;
+  inset: 0;
+}
+
+.wp-map .wpm-you {
+  position: absolute;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--ss-text-strong);
+  color: var(--ss-surface);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.wp-map .wpm-node {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wp-map .wpm-label {
+  font-size: 11px;
+  color: var(--ss-text);
+  white-space: nowrap;
+  transition: color 300ms ease;
+}
+
+.wp-map .wpm-node[data-path="true"] .wpm-label {
+  color: var(--ss-text-strong);
+  font-weight: 500;
+}
+
+.wp-map .wpm-target {
+  position: absolute;
+  display: flex;
+  height: 32px;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--ss-accent);
+  color: var(--ss-surface);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.wp-map .wpm-source {
+  margin: 0;
+  color: var(--ss-text-faint);
+}
+
+.wp-map .wpm-hop {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A dashed ring says "not in our data yet": a person the index would find */
+.wp-map .wpm-hop-avatar {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  outline: 1.5px dashed var(--ss-accent);
+}
+
+/* The card and the idle summary share one cell, so one fades out where the other fades in */
+.wp-map .wpm-slot {
+  display: grid;
+}
+
+.wp-map .wpm-slot > * {
+  grid-area: 1 / 1;
+}
+
+.wp-map .wpm-idle {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wp-map .wpm-stat {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ss-text);
+}
+
+.wp-map .wpm-stat span {
+  margin-right: 6px;
+  font-family: var(--font-serif, Georgia), serif;
+  font-size: 22px;
+  color: var(--ss-text-strong);
+}
+
+.wp-map .wpm-row > div {
+  min-width: 0;
+}
+
+.wp-map .wpm-row .wp-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Phone: one column in the order the story happens. The window still runs off the bottom. */
+.wp-map .ss-stage[data-layout="compact"] .wpm-win {
+  top: 8px;
+  left: 8px;
+  width: 342px;
+  height: 720px;
+}
+
+.wp-map .wpm-column {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+  background: var(--ss-surface);
+}
+
+.wp-map .ss-stage[data-layout="compact"] .wpm-graph {
+  margin: 0;
+}
+
+.wp-map .ss-stage[data-layout="compact"] .wpm-you {
+  font-size: 10px;
+}
+
+.wp-map .ss-stage[data-layout="compact"] .wpm-target {
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+/* The search result: the why, then the ask under it */
+.wp-map .wpm-result {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* The people in the network, listed under the counts until a search replaces them */
+.wp-map .wpm-people {
+  margin: 4px -6px 0;
+}
+
+/* A path line ends on these, so they fade in where they stand instead of rising */
+.wp-map .wpm-target.wp-in,
+.wp-map .wpm-hop.wp-in {
+  transform: none;
+}
+
+/* Coming back after a search, the list waits for the result to clear its cell */
+.wp-map .wpm-idle[data-on="true"] {
+  transition-delay: 140ms;
+}
+
+/* On a phone only the people on the path are named, so the name fades in with the path */
+.wp-map .wpm-label.wp-in {
+  transition:
+    opacity 220ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    color 300ms ease;
+  transform: none;
+}

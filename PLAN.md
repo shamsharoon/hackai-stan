@@ -6,11 +6,11 @@ Active plan: `docs/plans/active/2026-12-05-build-v1.md`
 
 ## Where I stopped
 
-Foundation is done on branch `v1`: local Supabase stack, magic-link sign-in, schema, demo seed, shell pages, and browser tests for `signin-magic-link` and `runs-without-keys` (7 pass, 1 fixme). Start the app with `scripts/dev-agent.sh`.
+v1 is live at https://warm-path-tawny.vercel.app from branch `v1`: sign-in, mapping with Autumn, search, the ask, the map, the eve agent and the MCP tool are merged and tested (117 unit tests, 51 browser tests). Three workers are still out: live second hop with Grow your network, a speed pass, and a fix for the model losing names.
 
 ## Next action
 
-Merge the three parallel workers (Autumn client, search logic, map view) onto `v1`, then run the mapping and search page workers (steps 3a and 3b of the active plan).
+Merge those three, run `/pstack:no-comments`, redeploy, flip `passes` in `features.json` with proof, open the PR.
 
 ## Backlog
 

@@ -47,6 +47,13 @@ export async function extractTarget(
   if (name === "") {
     return Err(new ModelError(target.val, "The model named no target."));
   }
+  // The OpenRouter account swaps a person's name in the question for
+  // "[PERSON_NAME]" before the model reads it, and the model gives the blank
+  // back, with or without its brackets. The question's own words have the
+  // name, so the plain guess stands.
+  if (/[[\]_]/.test(name)) {
+    return Err(new ModelError(target.val, "The model was not shown the name."));
+  }
 
   return Ok({ kind: target.val.kind, name });
 }

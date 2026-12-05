@@ -17,6 +17,8 @@ export default defineConfig([
     // Build output of the eve agent.
     ".eve/**",
     ".output/**",
+    // The vendored Stageshow kit is checked upstream (see its README.md).
+    "src/components/stageshow/**",
     // Other checkouts of this repo live here while agents work in parallel.
     ".claude/**",
   ]),
