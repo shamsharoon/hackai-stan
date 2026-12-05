@@ -3,12 +3,11 @@ import { z } from "zod";
 
 import { polishDraft } from "@/features/ai/polishDraft";
 import type { Viewer } from "@/features/auth/types";
-import { DB_UTILS as MAPS_DB } from "@/features/maps/db/dbUtils";
 import { DB_UTILS as SEARCH_DB } from "@/features/search/db/dbUtils";
 import { creatorNameFromEmail } from "@/features/search/runSearch";
 import type { Draft } from "@/features/search/schema";
 import { protectedProcedure, unwrap } from "@/server/api/trpc";
-import type { DBError, NotFoundError } from "@/server/errors";
+import { NotFoundError, type DBError } from "@/server/errors";
 
 export type PolishResult =
   | { status: "polished"; draft: Draft }
@@ -24,10 +23,8 @@ async function polishSavedSearch(
     return Err(saved.val);
   }
   const search = saved.val;
-
-  const map = await MAPS_DB.getMapForViewer(search.mapId, viewer.id);
-  if (map.err) {
-    return Err(map.val);
+  if (search.userId !== viewer.id) {
+    return Err(new NotFoundError("Search not found."));
   }
 
   const topPath = search.paths[0];

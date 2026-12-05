@@ -7,10 +7,7 @@ const store = vi.hoisted(() => {
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/features/auth/viewer", () => ({ getViewer: () => null }));
-vi.mock("@/features/maps/db/dbUtils", async () => {
-  const { Ok } = await import("ts-results");
-  return { DB_UTILS: { getMapForViewer: () => Promise.resolve(Ok({})) } };
-});
+vi.mock("@/features/maps/db/dbUtils", () => ({ DB_UTILS: {} }));
 vi.mock("@/features/search/db/dbUtils", async () => {
   const { Ok } = await import("ts-results");
   return {
@@ -39,7 +36,7 @@ const search = createCallerFactory(searchRouter)({
   viewer: { id: "user-1", email: "sam@example.com" },
 });
 
-function savedNotionSearch(): SavedSearch {
+function savedNotionSearch(): SavedSearch & { userId: string } {
   const found = searchPeople({
     people: demoPeople(),
     query: "Notion",
@@ -50,6 +47,7 @@ function savedNotionSearch(): SavedSearch {
   return {
     searchId: "search-1",
     mapId: "map-1",
+    userId: "user-1",
     goal: "PARTNER",
     query: "Notion",
     target: found.target,
@@ -112,5 +110,19 @@ describe("search.polish", () => {
 
     expect(result).toEqual({ status: "kept_template" });
     expect(store.search).toEqual(savedNotionSearch());
+  });
+
+  it("leaves a search someone else ran untouched", async () => {
+    const theirSearch = { ...savedNotionSearch(), userId: "user-2" };
+    store.search = theirSearch;
+    stubModel((sent) => ({
+      subject: "A quick favour",
+      body: sentAskBody(sent).replace(ASK, REWORDED_ASK),
+    }));
+
+    await expect(search.polish({ searchId: "search-1" })).rejects.toMatchObject(
+      { code: "NOT_FOUND" },
+    );
+    expect(store.search).toEqual(theirSearch);
   });
 });

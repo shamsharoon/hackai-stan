@@ -64,7 +64,10 @@ export const DB_UTILS = {
   async getSearch(
     searchId: string,
   ): Promise<
-    Result<SavedSearch & { creditsUsed: number }, DBError | NotFoundError>
+    Result<
+      SavedSearch & { userId: string | null; creditsUsed: number },
+      DBError | NotFoundError
+    >
   > {
     try {
       const row = await db.search.findUnique({ where: { id: searchId } });
@@ -88,6 +91,7 @@ export const DB_UTILS = {
       return Ok({
         searchId: row.id,
         mapId: row.mapId,
+        userId: row.userId,
         goal: row.goal,
         query: row.query,
         creditsUsed: row.creditsUsed,
