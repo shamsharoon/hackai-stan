@@ -5,10 +5,13 @@ Goal: help a creator reach a bigger creator, a brand or a local shop through som
 Active plan: `docs/plans/active/2026-12-05-build-v1.md`
 
 ## Where I stopped
-Plan and design written on branch `v1`. Foundation (scaffold, schema, sign-in, demo seed) is being built.
+
+Foundation is done on branch `v1`: local Supabase stack, magic-link sign-in, schema, demo seed, shell pages, and browser tests for `signin-magic-link` and `runs-without-keys` (7 pass, 1 fixme). Start the app with `scripts/dev-agent.sh`.
 
 ## Next action
-Finish step 2 of the active plan, then run the three parallel workers in step 3.
+
+Merge the three parallel workers (Autumn client, search logic, map view) onto `v1`, then run the mapping and search page workers (steps 3a and 3b of the active plan).
 
 ## Backlog
+
 Stan buyer CSV import · top commenters as a source · real second-degree maps for teammates · team slides at https://stan.shamsharoon.com
