@@ -25,6 +25,10 @@ const CREDITS_TO_START = 2;
 const CREDITS_PER_ROW = 3;
 const CREDITS_PER_PAST_JOBS_ROW = 3;
 const ID_PREFIX = "fake_";
+// A creator link with this in it makes the map research turn fail half way,
+// out of credits, so the failure screens can be tested.
+const FAILING_LINK_MARK = "autumn-fails";
+const FAILS_AT_SHARE = 0.5;
 
 export type FakeAutumnOptions = {
   // Unit tests pass a clock they control.
@@ -382,6 +386,15 @@ function stageOf(
   return progress.share < 1 && isNewest ? "draft" : "saved";
 }
 
+function failsMidRun(task: FakeTask): boolean {
+  if (task.turn !== "first" || task.input.job !== "map_research") {
+    return false;
+  }
+  return task.input.creator_links.some((link) =>
+    link.includes(FAILING_LINK_MARK),
+  );
+}
+
 export function createFakeAutumnClient(
   options: FakeAutumnOptions = {},
 ): AutumnClient {
@@ -390,7 +403,9 @@ export function createFakeAutumnClient(
 
   function progressOf(task: FakeTask): Progress {
     const elapsed = now() - task.startedAt;
-    const share = Math.min(1, Math.max(0, elapsed / turnMs));
+    // A failed task stops where it failed.
+    const lastShare = failsMidRun(task) ? FAILS_AT_SHARE : 1;
+    const share = Math.min(lastShare, Math.max(0, elapsed / turnMs));
     const rows = rowsFor(task.input);
     const finished = Math.floor(share * rows.length);
     const saved = task.turn === "first" ? finished : rows.length;
@@ -413,6 +428,16 @@ export function createFakeAutumnClient(
       errorCode: null,
     };
 
+    if (failsMidRun(task) && progress.share >= FAILS_AT_SHARE) {
+      return {
+        ...status,
+        state: "failed",
+        done: true,
+        message: null,
+        error: "The account has no credits left.",
+        errorCode: "out_of_credits",
+      };
+    }
     if (progress.share >= 1) {
       const message =
         task.turn === "first"

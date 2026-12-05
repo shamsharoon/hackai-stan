@@ -93,3 +93,26 @@ test("a reload in the middle of mapping picks up where it was", async ({
   await waitForMap(page);
   await expect(page.getByTestId("map-node-person")).toHaveCount(15);
 });
+
+test("when Autumn runs out of credits mid-run, the map says why", async ({
+  page,
+}) => {
+  await signIn(page, uniqueEmail("handles-fail"));
+  await page.goto("/maps/new");
+  // The fake fails a map whose link has "autumn-fails" in it.
+  await addLink(page, "https://github.com/autumn-fails");
+  await startMap(page);
+  await expect(page.getByTestId("map-progress")).toBeVisible();
+
+  await expect(page.getByTestId("map-status")).toHaveAttribute(
+    "data-status",
+    "FAILED",
+    { timeout: 30_000 },
+  );
+  await expect(page.getByTestId("map-progress")).toBeHidden();
+  await expect(page.getByTestId("map-failure")).toContainText(
+    "Mapping failed.",
+  );
+  await expect(page.getByTestId("map-failure")).toContainText("credits");
+  await expect(page.getByTestId("delete-map")).toBeVisible();
+});
