@@ -49,7 +49,7 @@ function describeCost(peopleCount: number): string {
     return "A map takes a few minutes.";
   }
   const credits = peopleCount * CREDITS_PER_PERSON_ESTIMATE;
-  return `Up to ${plural(peopleCount, "person", "people")}, about ${credits.toLocaleString("en-US")} credits, a few minutes.`;
+  return `Up to ${plural(peopleCount, "person", "people")} and at most about ${credits.toLocaleString("en-US")} credits. People already researched cost nothing.`;
 }
 
 export function NewMapForm(props: { autumn: ConnectionStatus }) {
