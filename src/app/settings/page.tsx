@@ -12,6 +12,10 @@ import {
 } from "@/config/connections";
 import { SignOutButton } from "@/features/auth/components/SignOutButton";
 import { requireViewer } from "@/features/auth/viewer";
+import { appUrl } from "@/features/mcp/appUrl";
+import { McpKeys } from "@/features/mcp/components/McpKeys";
+import { McpSetupSnippet } from "@/features/mcp/components/McpSetupSnippet";
+import { DB_UTILS } from "@/features/mcp/db/dbUtils";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -40,6 +44,13 @@ function ConnectionRow(props: {
 
 export default async function SettingsPage() {
   const viewer = await requireViewer();
+
+  const keys = await DB_UTILS.listKeysForUser(viewer.id);
+  if (keys.err) {
+    console.error("[settings] could not list MCP keys", keys.val.cause);
+  }
+  // The list loads again in the browser, so a failed first read starts empty.
+  const initialKeys = keys.ok ? keys.val : [];
 
   return (
     <AppShell>
@@ -71,9 +82,10 @@ export default async function SettingsPage() {
 
       <section className="flex flex-col gap-2">
         <SectionLabel>MCP keys</SectionLabel>
-        <p data-testid="mcp-keys" className="text-muted-foreground text-[13px]">
-          No keys yet.
-        </p>
+        <div>
+          <McpKeys initialKeys={initialKeys} />
+          <McpSetupSnippet appUrl={await appUrl()} />
+        </div>
       </section>
 
       <section className="flex flex-col gap-2">
