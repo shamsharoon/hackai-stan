@@ -15,7 +15,6 @@ import { Message, MessageContent } from "@/components/ui/message";
 import { Spinner } from "@/components/ui/spinner";
 import { PathCard } from "@/features/agent/components/PathCard";
 import { toToolCallView } from "@/features/agent/toolCallView";
-import { createSupabaseBrowserClient } from "@/features/auth/supabase/browser";
 
 const STARTER_QUESTIONS = [
   "Who can connect me with someone at RBC?",
@@ -23,8 +22,11 @@ const STARTER_QUESTIONS = [
 ];
 
 // The agent checks this token on every request. The browser client refreshes
-// it, so a long chat keeps working.
+// it, so a long chat keeps working. The client is loaded here, when a token
+// is first needed, so the page can be typed in before Supabase has downloaded.
 async function readAccessToken(): Promise<string> {
+  const { createSupabaseBrowserClient } =
+    await import("@/features/auth/supabase/browser");
   const supabase = createSupabaseBrowserClient();
   const { data } = await supabase.auth.getSession();
   return data.session?.access_token ?? "";
