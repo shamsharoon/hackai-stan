@@ -90,7 +90,7 @@ Stored in Postgres (Neon through Vercel), until the user deletes the map:
 - **Hackathon rules:** no app code before hacking starts at midnight Friday. This spec and the team slides are planning docs.
 
 ## Findings
-- `docs/ideas.md`: the idea history and fact-checks, ending on "Your buyers are your bridge". Shams later confirmed the spec should assume Stan has buyer, commenter and like data. v1 loads it from a Stan-shaped file.
+- The idea history ended on "Your buyers are your bridge". Shams later confirmed the spec should assume Stan has buyer, commenter and like data. v1 loads it from a Stan-shaped file.
 - Autumn test on Shams (`~/Code/stan-slides/lib/autumn-result.ts`, from task `bf8db5bd28184d4d`): 15 real connections from Devpost and GitHub, LinkedIn profiles for 13, 3.5 minutes and 111 credits. The past-jobs follow-up took 69 seconds and 143 credits, and found past jobs for 11 of the 15. Shared employers (Shopify ×4, Ontario Tech ×3, RBC ×2) are what make multi-hop paths.
 - The Autumn CLI and API work with a browser-approved key (`autumn login`). Tasks run for minutes and stream rows, and a follow-up on the same task (`/continue`) adds columns cheaply.
 - Visual direction: the team slides at https://stan.shamsharoon.com (`~/Code/stan-slides/components/demos/`): the network graph, the map with lit paths, step-by-step goal flows, and Stageshow motion on Shams's design system (`@shamsharoon` registry, source `~/Code/personal/design-system`).
