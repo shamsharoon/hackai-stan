@@ -1,0 +1,85 @@
+/* Shared look for every Warm Path demo: kit colours mapped onto the page theme,
+   the same way chat-demo.css does, so demos follow the brand and dark mode. */
+.wp-demo .ss-stage {
+  overflow: hidden;
+  background: transparent;
+  --ss-font: var(--font-sans, ui-sans-serif), system-ui, sans-serif;
+  --ss-canvas: var(--background);
+  --ss-surface: var(--popover);
+  --ss-chrome: var(--popover);
+  --ss-raised: var(--popover);
+  --ss-ink-1: color-mix(in srgb, var(--foreground) 5%, transparent);
+  --ss-ink-2: color-mix(in srgb, var(--foreground) 7%, transparent);
+  --ss-ink-3: color-mix(in srgb, var(--foreground) 9%, transparent);
+  --ss-ink-4: color-mix(in srgb, var(--foreground) 12%, transparent);
+  --ss-ink-5: color-mix(in srgb, var(--foreground) 16%, transparent);
+  --ss-fill: var(--muted);
+  --ss-line: var(--border);
+  --ss-line-faint: color-mix(in srgb, var(--border) 70%, transparent);
+  --ss-text-strong: var(--foreground);
+  --ss-text: var(--muted-foreground);
+  --ss-text-faint: color-mix(
+    in srgb,
+    var(--muted-foreground) 70%,
+    var(--popover)
+  );
+  --ss-icon: var(--muted-foreground);
+  --ss-accent: var(--brand, var(--primary));
+  --ss-accent-soft: color-mix(in srgb, var(--ss-accent) 14%, transparent);
+  --ss-accent-text: color-mix(in srgb, var(--ss-accent) 80%, var(--foreground));
+  --ss-radius-sm: 6px;
+  --ss-radius-md: 6px;
+  --ss-radius-lg: 10px;
+}
+
+/* A thing that fades and rises in when its `data-on` turns true */
+.wp-demo .wp-in {
+  will-change: transform;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 220ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.wp-demo .wp-in[data-on="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+/* A thing that steps back when something else is the story */
+.wp-demo .wp-dim {
+  transition: opacity 300ms ease;
+}
+
+.wp-demo .wp-dim[data-dim="true"] {
+  opacity: 0.25;
+}
+
+.wp-demo .wp-kicker {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ss-text-faint);
+}
+
+.wp-demo .wp-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ss-text-strong);
+  white-space: nowrap;
+}
+
+.wp-demo .wp-sub {
+  font-size: 11px;
+  color: var(--ss-text);
+  white-space: nowrap;
+}
+
+.wp-demo .wp-edge {
+  stroke: var(--ss-line);
+  stroke-width: 1;
+  fill: none;
+  transition: opacity 300ms ease;
+}

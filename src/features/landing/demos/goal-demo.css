@@ -1,0 +1,200 @@
+.wp-goal .wpd-scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  /* The rail sits near the left edge, so the words under the demo line up with it */
+  padding: 12px 4px 8px;
+}
+
+.wp-goal p {
+  margin: 0;
+}
+
+/* A timeline: each step hangs off a thin rail, so the order reads at a glance */
+.wp-goal .wpd-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0 0 0 16px;
+  list-style: none;
+  border-left: 1px solid var(--ss-line);
+}
+
+.wp-goal .wpd-timeline > li {
+  position: relative;
+}
+
+.wp-goal .wpd-timeline > li::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: -20px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--ss-surface);
+  box-shadow: 0 0 0 1px var(--ss-line);
+}
+
+.wp-goal .wpd-event {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.wp-goal .wpd-chain {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.wp-goal .wpd-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--ss-ink-1);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ss-text-strong);
+  white-space: nowrap;
+}
+
+.wp-goal .wpd-chip-you {
+  background: var(--ss-text-strong);
+  color: var(--ss-surface);
+}
+
+.wp-goal .wpd-chip-target {
+  background: var(--ss-accent);
+  color: var(--ss-surface);
+}
+
+.wp-goal .wpd-arrow {
+  font-size: 12px;
+  color: var(--ss-text-faint);
+}
+
+.wp-goal .wpd-bubble {
+  width: fit-content;
+  max-width: 100%;
+  padding: 7px 11px;
+  border-radius: 12px;
+  background: var(--ss-ink-1);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ss-text-strong);
+}
+
+.wp-goal .wpd-bubble[data-mine="true"] {
+  background: var(--ss-text-strong);
+  color: var(--ss-surface);
+}
+
+.wp-goal .wpd-bubble-reply {
+  background: var(--ss-accent-soft);
+}
+
+/* Promote: the creator's post */
+.wp-goal .wpd-post {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--ss-accent-soft);
+}
+
+.wp-goal .wpd-post-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Retail: a small street map with the shop lit */
+.wp-goal .wpd-map {
+  position: relative;
+  height: 64px;
+  overflow: visible;
+  border-radius: 10px;
+  background: var(--ss-ink-1);
+}
+
+.wp-goal .wpd-street {
+  position: absolute;
+  background: var(--ss-surface);
+}
+
+.wp-goal .wpd-street-h {
+  left: 0;
+  right: 0;
+  top: 32px;
+  height: 8px;
+}
+
+.wp-goal .wpd-street-v {
+  top: 0;
+  bottom: 0;
+  left: 170px;
+  width: 8px;
+}
+
+.wp-goal .wpd-pin {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 25%, transparent);
+}
+
+.wp-goal .wpd-pin-target {
+  width: 12px;
+  height: 12px;
+  background: var(--ss-accent);
+  box-shadow: 0 0 0 6px var(--ss-accent-soft);
+}
+
+.wp-goal .wpd-pin-label {
+  position: absolute;
+  top: -2px;
+  left: 20px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--ss-surface);
+  box-shadow: 0 0 0 1px var(--ss-line);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ss-text-strong);
+  white-space: nowrap;
+}
+
+/* The result, on a hairline at the foot */
+.wp-goal .wpd-deal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--ss-line);
+}
+
+/* A fixed slot, so the row does not shift while the number rolls up */
+.wp-goal .wpd-total {
+  display: inline-flex;
+  min-width: 96px;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 5px;
+  margin-left: auto;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ss-text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The loop's reset: the story fades as one, the rail and its dots stay */
+.wp-goal .wpd-scene[data-leaving="true"] .wp-in {
+  opacity: 0;
+  transform: none;
+  transition: opacity 300ms ease;
+}
