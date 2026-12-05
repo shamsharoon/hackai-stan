@@ -23,6 +23,8 @@ export type RunSearchInput = {
 
 export type RunSearchOutput = {
   search: SavedSearch;
+  // The name of the map that was searched.
+  mapName: string;
   people: MapPerson[];
 };
 
@@ -77,6 +79,7 @@ export async function runSearch(
       paths: found.paths,
       draft: found.draft,
     },
+    mapName: loaded.val.map.name,
     people: loaded.val.people,
   });
 }

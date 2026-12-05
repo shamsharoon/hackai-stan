@@ -3,12 +3,11 @@ import "server-only";
 import { Err, Ok, type Result } from "ts-results";
 import { z } from "zod";
 
-import { DB_UTILS as MAPS_DB } from "@/features/maps/db/dbUtils";
 import { goalSchema, type PersonSource } from "@/features/maps/types";
 import { creatorNameForUser } from "@/features/mcp/creatorName";
 import { runSearch } from "@/features/search/runSearch";
 import type { SearchOutcome, Target } from "@/features/search/schema";
-import { NotFoundError, type DBError } from "@/server/errors";
+import type { DBError, NotFoundError } from "@/server/errors";
 
 export const FIND_CONNECTION_TOOL = {
   name: "find_connection",
@@ -81,20 +80,6 @@ export async function runFindConnectionTool(
   }
   const search = ran.val.search;
 
-  const maps = await MAPS_DB.listMapsForViewer(userId);
-  if (maps.err) {
-    return Err(maps.val);
-  }
-  let mapName: string | null = null;
-  for (const map of maps.val) {
-    if (map.id === search.mapId) {
-      mapName = map.name;
-    }
-  }
-  if (mapName === null) {
-    return Err(new NotFoundError("Map not found."));
-  }
-
   const paths: FindConnectionToolPath[] = [];
   for (const path of search.paths) {
     paths.push({
@@ -114,7 +99,7 @@ export async function runFindConnectionTool(
   }
 
   return Ok({
-    map: mapName,
+    map: ran.val.mapName,
     query: search.query,
     goal: search.goal,
     target: search.target,
