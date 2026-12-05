@@ -14,6 +14,10 @@ export const CACHE_MAX_AGE_DAYS = 30;
 // the past-jobs pass.
 export const MAP_TARGET_COUNT = 15;
 
+// What one person costs on Autumn's cheapest tier, for the estimate shown
+// before a map starts: about 4 credits to research and 3 for past jobs.
+export const CREDITS_PER_PERSON_ESTIMATE = 7;
+
 // The most people one audience file may hold. Each one is an Autumn lookup.
 export const MAX_AUDIENCE_MEMBERS = 200;
 
