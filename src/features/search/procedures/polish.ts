@@ -5,6 +5,7 @@ import { polishDraft } from "@/features/ai/polishDraft";
 import type { Viewer } from "@/features/auth/types";
 import { DB_UTILS as MAPS_DB } from "@/features/maps/db/dbUtils";
 import { DB_UTILS as SEARCH_DB } from "@/features/search/db/dbUtils";
+import { findRewriteProblem } from "@/features/search/rewriteCheck";
 import { creatorNameFromEmail } from "@/features/search/runSearch";
 import type { Draft } from "@/features/search/schema";
 import { protectedProcedure, unwrap } from "@/server/api/trpc";
@@ -49,6 +50,14 @@ async function polishSavedSearch(
       return Ok({ status: "not_connected" });
     }
     console.warn("[search.polish] kept the template:", polished.val.message);
+    return Ok({ status: "kept_template" });
+  }
+
+  // polishDraft checks length and the target's name. The model has also
+  // answered "Hi [PERSON_NAME]," for "Hi Priya,", which that lets through.
+  const problem = findRewriteProblem(polished.val, search.draft.toName);
+  if (problem !== null) {
+    console.warn("[search.polish] kept the template:", problem);
     return Ok({ status: "kept_template" });
   }
 
