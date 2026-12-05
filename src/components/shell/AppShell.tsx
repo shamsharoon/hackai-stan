@@ -19,6 +19,7 @@ export function AppShell(props: { wide?: boolean; children: React.ReactNode }) {
       nav={
         <>
           <NavLink href="/maps/new">Maps</NavLink>
+          <NavLink href="/agent">Ask</NavLink>
           <NavLink href="/settings">Settings</NavLink>
         </>
       }
