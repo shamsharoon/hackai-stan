@@ -42,13 +42,23 @@ function StatusLine(props: { testId: string; children: React.ReactNode }) {
   );
 }
 
+// A search of a saved map takes about 90ms, which would flash the status line.
+// It stays up at least this long so the step can be read.
+const LOOKING_MIN_MS = 700;
+
 function ToolCall(props: { part: EveToolPart }) {
   const view = toToolCallView(props.part);
+  const [isHeld, setIsHeld] = useState(true);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setIsHeld(false), LOOKING_MIN_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   if (view.kind === "hidden") {
     return null;
   }
-  if (view.kind === "looking") {
+  if (view.kind === "looking" || (isHeld && view.kind === "result")) {
     return <StatusLine testId="agent-looking">Looking at your map</StatusLine>;
   }
   if (view.kind === "failed") {
