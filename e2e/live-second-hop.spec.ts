@@ -28,13 +28,21 @@ async function readMapCredits(page: Page): Promise<number> {
   return Number(/[\d.]+/.exec(text)?.[0] ?? "NaN");
 }
 
+async function readSavedMapCredits(page: Page): Promise<number> {
+  const freshTab = await page.context().newPage();
+  await freshTab.goto(new URL(page.url()).pathname);
+  const credits = await readMapCredits(freshTab);
+  await freshTab.close();
+  return credits;
+}
+
 test("a company no connection has worked at gets a live second hop, drawn as a dashed 2-hop path", async ({
   page,
 }) => {
   test.setTimeout(150_000);
   await signIn(page, uniqueEmail("hop"));
   await mapOwnNetwork(page);
-  const creditsBefore = await readMapCredits(page);
+  const creditsBefore = await readSavedMapCredits(page);
 
   await searchFor(page, "Figma");
 
@@ -107,7 +115,7 @@ test("a second hop that finds no one says what it cost and hands off to Grow you
   });
   await expect(pathCards(page)).toHaveCount(0);
 
-  const creditsAfter = await readMapCredits(page);
+  const creditsAfter = await readSavedMapCredits(page);
   await page.reload();
   await expect(page.getByTestId("second-hop")).toHaveAttribute(
     "data-state",
@@ -123,7 +131,7 @@ test("when the Grow research cannot start, the panel still suggests from the map
   test.setTimeout(150_000);
   await signIn(page, uniqueEmail("hop-no-grow"));
   await mapOwnNetwork(page);
-  const creditsBefore = await readMapCredits(page);
+  const creditsBefore = await readSavedMapCredits(page);
   await page.route(/\/api\/trpc\/[^?]*grow\.start/, (route) => route.abort());
 
   await searchFor(page, "Nowhere Studio");
