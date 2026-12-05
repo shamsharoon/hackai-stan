@@ -30,7 +30,7 @@ const mcpHandler = createMcpHandler(
       async (input, ctx) => {
         const owner = keyOwnerSchema.safeParse(ctx.http?.authInfo?.extra);
         if (!owner.success) {
-          return toolError(new UnauthorizedError().message);
+          return toolError("That MCP key is not valid.");
         }
 
         const result = await runFindConnectionTool(owner.data.userId, input);
