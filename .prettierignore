@@ -6,3 +6,5 @@ prisma/migrations
 .logs
 test-results
 playwright-report
+.claude
+supabase/.temp
