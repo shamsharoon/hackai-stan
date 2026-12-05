@@ -22,11 +22,12 @@ import { useTRPC } from "@/trpc/react";
 const dayFormat = new Intl.DateTimeFormat("en", {
   month: "short",
   day: "numeric",
+  timeZone: "UTC",
 });
 
 function Day(props: { date: Date }) {
   return (
-    <time dateTime={props.date.toISOString()} suppressHydrationWarning>
+    <time dateTime={props.date.toISOString()}>
       {dayFormat.format(props.date)}
     </time>
   );
